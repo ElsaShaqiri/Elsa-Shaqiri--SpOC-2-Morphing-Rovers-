@@ -1,6 +1,6 @@
 # Morphing Rovers: a fast decomposition algorithm for ESA's SpOC-2 challenge
 
-Course project for **DIZAJNE DHE ALGORITME I TE DHENAVE**.
+Course project for **Dizajni dhe Analiza e Algoritmeve**.
 Problem: [SpOC-2 "Morphing Rovers"](https://optimize.esa.int/challenge/spoc-2-morphing-rovers/p/morphing-rovers)
 from ESA's Advanced Concepts Team (GECCO 2023 Space Optimisation Competition).
 
@@ -157,9 +157,13 @@ rovers/controller.py        stage 1: analytic pure-pursuit controller
 rovers/terrain.py           stage 2a: terrain patches along the routes
 rovers/masks.py             stage 2b: Lloyd / k-means++ with the official velocity function
 rovers/refine.py            stage 3: simulator-in-the-loop Lloyd with line search
+rovers/fastsim.py           batched simulator: many chromosomes x 30 scenarios in one process. Same
+                            scores as the official code for our conv-free controllers; 64 chromosomes
+                            in about 4 s, against 3.3 s for one with the 11-process official evaluator
 benchmarks/compare.py       random search, (1+1)-ES on full vector and on masks, convergence chart
 benchmarks/plot_solution.py ESA's plots for a solution
 tests/test_rovers.py        checks against the official code (velocity, network, bounds, clustering)
+tests/test_fastsim.py       the batched simulator against the official code, scenario by scenario
 docs/ADR-001-...md          the algorithm decision record
 results/                    solution.npy, summary.json, benchmark.md, figures
 ```
