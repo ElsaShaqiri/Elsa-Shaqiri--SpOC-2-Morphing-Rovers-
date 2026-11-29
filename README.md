@@ -9,6 +9,9 @@ theoretical optimum). It takes **13 simulator evaluations and about 2 minutes** 
 Generic black-box optimisers given 100 evaluations each do worse: the best of them reaches 2.54 after
 7 minutes (see [Results](#4-results)).
 
+An optional **stage 4** (separable CMA-ES, run against a batched copy of the simulator) takes the same
+solution from 2.063 to **2.031** in 30 minutes ([ADR-002](docs/ADR-002-cmaes-stage.md)).
+
 ![Best fitness vs. computing time](results/convergence.png)
 
 ---
@@ -65,6 +68,19 @@ never worse than stage 2.
 
 Finally the vector is verified with ESA's unmodified `udp.fitness(x)`.
 
+### Stage 4 (optional): separable CMA-ES - `fastsim.py`, `cmaes.py`, `improve.py`
+Stages 2-3 fit the forms with a *model* of the cooldown. Stage 4 searches the 485 numbers that are left
+(484 mask values + the morph threshold τ) directly against the simulator, starting from the stage-3
+solution:
+
+- **Batched simulator.** `fastsim.py` re-implements the official simulation step by step on tensors of
+  shape [scenarios x chromosomes]. It gives the same per-scenario scores as ESA's code (tested) and scores
+  64 chromosomes in about 4 s, instead of 3.3 s for one.
+- **sep-CMA-ES** (population 64). Only the diagonal of the covariance matrix is adapted, so memory and
+  time per generation are O(n), not O(n²) / O(n³).
+- **Elitist wrapper.** The input is scored first and only a strictly better candidate replaces it, so the
+  result is never worse than stage 3. The final vector is again verified with `udp.fitness(x)`.
+
 ## 3. Why this algorithm and not another
 
 The full comparison is in **[docs/ADR-001-algorithm-choice.md](docs/ADR-001-algorithm-choice.md)**. In short:
@@ -111,6 +127,12 @@ Ablation of the pipeline:
 | + Stage 2, per-patch clustering | 2.19 |
 | + Stage 2, per-window clustering (models the cooldown) | 2.075 |
 | + Stage 3, simulator-in-the-loop Lloyd (**final**) | **2.063** |
+| + Stage 4, sep-CMA-ES on forms + threshold (30 min, 29 568 batched-simulator evaluations) | **2.031** |
+
+Stage 4 is slow next to stages 1-3 (30 minutes for a 1.5% gain) because stage 3 already ends close to a
+local optimum. Its threshold drifted above 1 (τ = 1.16). The efficiency never exceeds 1, so that means
+"always morph", the same policy as stage 1: the whole gain comes from better forms. Details are in
+`results/solution_cmaes_summary.json`.
 
 Per-scenario scores are in [results/summary.json](results/summary.json). The four forms and the 30
 trajectories, drawn with ESA's own plotting code:
@@ -136,6 +158,7 @@ python -m venv .venv && .venv/Scripts/activate        # Windows (Linux/macOS: so
 pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
 python scripts/fetch_challenge.py      # downloads ESA's evaluation code + maps (pinned commit)
 python solve.py                        # ~2 min -> results/solution.npy, results/summary.json
+python improve.py --minutes 30         # optional stage 4 -> results/solution_cmaes.npy (+ _summary.json)
 python -m unittest discover -s tests -v
 python benchmarks/compare.py --evals 100   # optional, ~25 min: black-box baselines + chart
 python benchmarks/compare.py --plot-only   # redraw the chart from results/benchmark.json
@@ -160,12 +183,16 @@ rovers/refine.py            stage 3: simulator-in-the-loop Lloyd with line searc
 rovers/fastsim.py           batched simulator: many chromosomes x 30 scenarios in one process. Same
                             scores as the official code for our conv-free controllers; 64 chromosomes
                             in about 4 s, against 3.3 s for one with the 11-process official evaluator
+rovers/cmaes.py             stage 4: separable CMA-ES on the forms + morph threshold (elitist)
+improve.py                  runs stage 4 from a saved solution and verifies the result officially
 benchmarks/compare.py       random search, (1+1)-ES on full vector and on masks, convergence chart
 benchmarks/plot_solution.py ESA's plots for a solution
 tests/test_rovers.py        checks against the official code (velocity, network, bounds, clustering)
 tests/test_fastsim.py       the batched simulator against the official code, scenario by scenario
+tests/test_cmaes.py         stage 4: parameter encoding and the never-worse guarantee
 docs/ADR-001-...md          the algorithm decision record
-results/                    solution.npy, summary.json, benchmark.md, figures
+docs/ADR-002-...md          adding the CMA-ES stage
+results/                    solution.npy, summary.json, solution_cmaes.npy (+ summary), benchmark.md, figures
 ```
 
 ## 7. Notes and limitations
@@ -177,8 +204,9 @@ results/                    solution.npy, summary.json, benchmark.md, figures
   when it imports the module. ESA's file is not edited. ESA's own server may differ from these local
   scores in the last digits.
 - **Straight-line assumption.** The rover always drives straight at the sample. Terrain-aware detours would
-  need the convolutional part of the network, which is left at zero. Future work: a low-dimensional
-  black-box search (e.g. sep-CMA-ES) over those weights, **warm-started from this solution**.
+  need the convolutional part of the network, which is left at zero. Stage 4 now runs sep-CMA-ES on the
+  forms; the same search over steering weights, **warm-started from this solution**, is future work.
+  Note that `fastsim.py` is only exact while the convolution weights are zero.
 
 ## Credits
 

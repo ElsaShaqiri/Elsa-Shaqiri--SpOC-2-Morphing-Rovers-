@@ -1,6 +1,6 @@
 # ADR-001: Algorithm for SpOC-2 "Morphing Rovers"
 
-**Status:** Accepted
+**Status:** Accepted; extended by [ADR-002](ADR-002-cmaes-stage.md) (optional CMA-ES stage)
 **Date:** 2026-11-09
 **Deciders:** project author; reviewed by the course instructor
 
