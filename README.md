@@ -140,6 +140,12 @@ trajectories, drawn with ESA's own plotting code:
 ![rover forms](results/forms.png)
 ![trajectories](results/trajectories.png)
 
+The four forms after stage 4 (fitness 2.031). CMA-ES keeps the slopes of forms 2 and 3 but gives up the
+smoothness that clustering produced, most visibly in form 1. The trajectories are in
+[results/trajectories_cmaes.png](results/trajectories_cmaes.png).
+
+![rover forms after stage 4](results/forms_cmaes.png)
+
 ### Complexity
 
 | Stage | Time complexity | Measured |
@@ -163,6 +169,7 @@ python -m unittest discover -s tests -v
 python benchmarks/compare.py --evals 100   # optional, ~25 min: black-box baselines + chart
 python benchmarks/compare.py --plot-only   # redraw the chart from results/benchmark.json
 python benchmarks/plot_solution.py         # optional: forms + trajectories figures
+python benchmarks/plot_solution.py results/solution_cmaes.npy   # the same for the stage-4 solution
 ```
 
 To check a solution with the plain official code: `udp.fitness(np.load("results/solution.npy"))`.
