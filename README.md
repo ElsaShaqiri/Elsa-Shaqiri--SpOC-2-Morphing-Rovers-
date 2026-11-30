@@ -146,6 +146,14 @@ smoothness that clustering produced, most visibly in form 1. The trajectories ar
 
 ![rover forms after stage 4](results/forms_cmaes.png)
 
+Scenario by scenario, stage 4 is better on 18 of the 30 routes, worse on 9 and equal on 3 (to 4 decimals).
+The largest gains are on map 4 scenario 4 (-0.170) and map 3 scenarios 5 and 2 (-0.117 and -0.115); the
+largest loss is +0.030 (map 1 scenario 2). Both solutions reach 28 of 30 samples and share the same worst
+route (map 4 scenario 2, 3.278). CMA-ES optimises the mean, so it is free to trade a little on some routes
+for more on others. Full table: [results/scenario_comparison.md](results/scenario_comparison.md).
+
+![stage 4 against stage 3 per scenario](results/scenario_comparison.png)
+
 ### Complexity
 
 | Stage | Time complexity | Measured |
@@ -170,6 +178,7 @@ python benchmarks/compare.py --evals 100   # optional, ~25 min: black-box baseli
 python benchmarks/compare.py --plot-only   # redraw the chart from results/benchmark.json
 python benchmarks/plot_solution.py         # optional: forms + trajectories figures
 python benchmarks/plot_solution.py results/solution_cmaes.npy   # the same for the stage-4 solution
+python benchmarks/compare_solutions.py     # optional: stage 3 against stage 4, scenario by scenario
 ```
 
 To check a solution with the plain official code: `udp.fitness(np.load("results/solution.npy"))`.
@@ -194,6 +203,7 @@ rovers/cmaes.py             stage 4: separable CMA-ES on the forms + morph thres
 improve.py                  runs stage 4 from a saved solution and verifies the result officially
 benchmarks/compare.py       random search, (1+1)-ES on full vector and on masks, convergence chart
 benchmarks/plot_solution.py ESA's plots for a solution
+benchmarks/compare_solutions.py  two solutions, scenario by scenario, with the official simulator
 tests/test_rovers.py        checks against the official code (velocity, network, bounds, clustering)
 tests/test_fastsim.py       the batched simulator against the official code, scenario by scenario
 tests/test_cmaes.py         stage 4: parameter encoding and the never-worse guarantee
