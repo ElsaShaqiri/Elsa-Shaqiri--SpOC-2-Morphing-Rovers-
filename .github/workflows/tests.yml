@@ -1,0 +1,45 @@
+# Runs the unit tests on every push and pull request.
+# The tests compare our code with ESA's official simulator, so the job first downloads
+# ESA's files (scripts/fetch_challenge.py, pinned commit) and caches them.
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies (CPU-only PyTorch)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Cache ESA's challenge files
+        uses: actions/cache@v4
+        with:
+          path: |
+            external
+            data
+          key: esa-spoc2-${{ hashFiles('scripts/fetch_challenge.py') }}
+
+      - name: Download ESA's challenge files
+        run: python scripts/fetch_challenge.py
+
+      - name: Run the tests
+        run: python -m unittest discover -s tests -v

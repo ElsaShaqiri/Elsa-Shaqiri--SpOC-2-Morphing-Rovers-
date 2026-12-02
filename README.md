@@ -1,5 +1,7 @@
 # Morphing Rovers: a fast decomposition algorithm for ESA's SpOC-2 challenge
 
+[![tests](https://github.com/ElsaShaqiri/Elsa-Shaqiri--SpOC-2-Morphing-Rovers-/actions/workflows/tests.yml/badge.svg)](https://github.com/ElsaShaqiri/Elsa-Shaqiri--SpOC-2-Morphing-Rovers-/actions/workflows/tests.yml)
+
 Course project for **Dizajni dhe Analiza e Algoritmeve**.
 Problem: [SpOC-2 "Morphing Rovers"](https://optimize.esa.int/challenge/spoc-2-morphing-rovers/p/morphing-rovers)
 from ESA's Advanced Concepts Team (GECCO 2023 Space Optimisation Competition).
@@ -173,7 +175,7 @@ pip install -r requirements.txt --extra-index-url https://download.pytorch.org/w
 python scripts/fetch_challenge.py      # downloads ESA's evaluation code + maps (pinned commit)
 python solve.py                        # ~2 min -> results/solution.npy, results/summary.json
 python improve.py --minutes 30         # optional stage 4 -> results/solution_cmaes.npy (+ _summary.json)
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -v   # also runs on GitHub Actions after every push
 python benchmarks/compare.py --evals 100   # optional, ~25 min: black-box baselines + chart
 python benchmarks/compare.py --plot-only   # redraw the chart from results/benchmark.json
 python benchmarks/plot_solution.py         # optional: forms + trajectories figures
@@ -209,6 +211,7 @@ tests/test_fastsim.py       the batched simulator against the official code, sce
 tests/test_cmaes.py         stage 4: parameter encoding and the never-worse guarantee
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
+.github/workflows/tests.yml downloads ESA's files and runs the unit tests on every push (GitHub Actions)
 results/                    solution.npy, summary.json, solution_cmaes.npy (+ summary), benchmark.md, figures
 ```
 
