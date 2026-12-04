@@ -6,7 +6,7 @@
 
 ## Context
 
-ADR-001 rejected CMA-ES (Option B) because of its **evaluation count**: at 3.3 s per official evaluation,
+ADR-001 rejected CMA-ES (Option B) because of its **evaluation count**: at ~3.5 s per official evaluation,
 the 10^4+ evaluations it needs would take more than a day. ADR-001 also left two known weaknesses:
 
 - stages 2-3 fit the forms with a *model* of the morphing cooldown, and the model is not exact;
@@ -18,9 +18,12 @@ all zero) it gives the same per-scenario scores as ESA's code (`tests/test_fasts
 
 | Evaluator | Time per chromosome | Speed-up |
 |---|---|---|
-| official `udp.fitness`, 1 process (measured again for this ADR) | ~15 s | 1x |
-| official, 30 scenarios over 11 processes | ~3.3 s | 5x |
-| `fastsim`, 64 chromosomes per batch | ~0.06 s | ~250x |
+| official `udp.fitness`, 1 process | ~12 s | 1x |
+| official, 30 scenarios over 11 processes | ~3.4 s | 3.5x |
+| `fastsim`, 64 chromosomes per batch | ~0.054 s | ~225x |
+
+Measured on our two solutions with `benchmarks/timing.py` (updated 2026-12-04, see
+[results/timing.md](../results/timing.md)).
 
 ## Decision
 
@@ -52,7 +55,7 @@ Stages 1-3 stay the default pipeline (`solve.py`, ~2 min). Stage 4 is a separate
 | stage 3 (ADR-001 result) | 2.0628 | ~2 min | 13 official |
 | **+ stage 4, sep-CMA-ES** | **2.0314** | 30 min | 29 568 batched (462 generations) |
 
-The same 29 568 evaluations with the official 11-process evaluator would have taken about 27 hours.
+The same 29 568 evaluations with the official 11-process evaluator would have taken about 28 hours.
 The search was still improving slowly at the end (2.0322 → 2.0314 over the last 75 s).
 
 The threshold ended at τ = 1.16. The efficiency is at most 1, so τ > 1 means "always morph", the same policy

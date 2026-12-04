@@ -1,0 +1,36 @@
+{
+  "machine": {
+    "cpus": 12,
+    "processor": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+    "python": "3.14.8",
+    "torch": "2.15.0+cpu",
+    "torch_threads_1_process": 6
+  },
+  "workers": 11,
+  "pool_startup_s": 28.9,
+  "repeats": 3,
+  "rovers": {
+    "ESA example rover": {
+      "steps": 10495,
+      "official_1_process_s": 21.05,
+      "ms_per_step": 2.01,
+      "official_pool_s": 3.71
+    },
+    "stage 3 (solution.npy)": {
+      "steps": 8686,
+      "official_1_process_s": 11.68,
+      "ms_per_step": 1.34,
+      "official_pool_s": 3.63,
+      "fastsim_batch64_s": 3.54,
+      "fastsim_per_chromosome_s": 0.055
+    },
+    "stage 4 (solution_cmaes.npy)": {
+      "steps": 8585,
+      "official_1_process_s": 12.17,
+      "ms_per_step": 1.42,
+      "official_pool_s": 3.43,
+      "fastsim_batch64_s": 3.46,
+      "fastsim_per_chromosome_s": 0.054
+    }
+  }
+}

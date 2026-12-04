@@ -23,9 +23,13 @@ machine (12 logical CPUs):
 
 | Measurement | Value |
 |---|---|
-| one official `udp.fitness(x)` call, 1 process | **~30 s** |
-| same, 30 scenarios on 11 worker processes | **~3.3 s** |
+| one official `udp.fitness(x)` call, 1 process | **12–21 s**, depending on the rover (1.3–2.0 ms per simulated step) |
+| same, 30 scenarios on 11 worker processes | **~3.5 s** |
 | ESA's example rover | fitness **7.98** |
+
+The timings were re-measured on 2026-12-04 with `benchmarks/timing.py`
+([results/timing.md](../results/timing.md)). The first version of this ADR gave ~30 s, ~3.3 s and
+~4 ms per step; none of the conclusions below change.
 
 The course asks for the **best and fastest** algorithm and a justification against the alternatives.
 
@@ -68,7 +72,7 @@ The final vector is checked with ESA's unmodified `udp.fitness(x)`.
 | Dimension | Assessment |
 |---|---|
 | Complexity | Low (pygmo has them all) |
-| Cost | Very high: population x generations evaluations, typically 10^4 to 10^6 at 3.3 s each, so 9 hours to 38 days |
+| Cost | Very high: population x generations evaluations, typically 10^4 to 10^6 at ~3.5 s each, so 10 hours to 40 days |
 | Scalability | Poor: in 19 133 dimensions, crossover and mutation almost never land in the tiny region of weight space that steers sensibly |
 | Fit to the problem | Ignores all structure; most random networks drive in circles or leave the map |
 
@@ -96,7 +100,7 @@ simulations, while Lloyd needs 13 to reach 2.0628.
 | Dimension | Assessment |
 |---|---|
 | Complexity | High (environment wrapper, reward shaping, hyper-parameter tuning) |
-| Cost | PPO typically needs 10^6–10^7 environment steps. The official step costs ~4 ms, so 1–11 hours of single-core simulation before tuning |
+| Cost | PPO typically needs 10^6–10^7 environment steps. An official step costs 1.3–2 ms, so about 20 minutes to 6 hours of simulation before any tuning |
 | Fit to the problem | The form choice (`argmax`), the cooldown counter, the rounding of positions to pixels and early termination are **not differentiable**, so back-propagation through the simulator is not directly possible |
 
 **Pros:** could, in principle, learn terrain-aware detours using the CNN.
@@ -131,13 +135,13 @@ left unexplored (see Consequences).
 
 The core trade-off is **generality vs. exploiting structure**. Black-box methods (A, B, C) make no
 assumptions, so they spend their whole budget rediscovering things the simulator already tells us: steer
-towards the target, and let the simulator pick the form. Because one evaluation costs 3.3 s even in
+towards the target, and let the simulator pick the form. Because one evaluation costs ~3.5 s even in
 parallel, the number of evaluations dominates the total time. A method that needs 10^4 evaluations cannot
 be "the fastest", however efficient each step is.
 
 Decomposition gives up a little generality (no detours) to replace almost all simulations with cheap
 computations on terrain patches: clustering 8 262 patches with the velocity function costs microseconds
-per patch, against ~4 ms per simulated step. The simulator is used only where the model is known to be
+per patch, against 1.3–2 ms per simulated step. The simulator is used only where the model is known to be
 wrong, namely the morphing delay and cooldown, and there the same Lloyd structure (assign, then update)
 is kept, with the simulator doing the assignment.
 

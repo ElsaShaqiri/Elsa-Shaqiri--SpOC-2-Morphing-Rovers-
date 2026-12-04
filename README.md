@@ -26,7 +26,7 @@ fast where the terrain under it looks like the mask. A **neural network** (2 con
 recurrence) steers the rover and decides when to morph. The decision vector has **19 133 variables**:
 484 mask values, 18 642 network weights and biases, and 7 integer architecture choices. Fitness is the
 mean over scenarios of `(T / T_min) * (1 + d / d0)`. Scoring one design means simulating all 30 routes,
-which takes **~30 s** with ESA's code (~3.3 s on 11 processes).
+which takes **12–21 s** with ESA's code in one process, depending on the rover (~3.5 s on 11 processes).
 
 ## 2. The algorithm
 
@@ -77,7 +77,7 @@ solution:
 
 - **Batched simulator.** `fastsim.py` re-implements the official simulation step by step on tensors of
   shape [scenarios x chromosomes]. It gives the same per-scenario scores as ESA's code (tested) and scores
-  64 chromosomes in about 4 s, instead of 3.3 s for one.
+  64 chromosomes in about 3.5 s, about as long as the 11-process official evaluator needs for one.
 - **sep-CMA-ES** (population 64). Only the diagonal of the covariance matrix is adapted, so memory and
   time per generation are O(n), not O(n²) / O(n³).
 - **Elitist wrapper.** The input is scored first and only a strictly better candidate replaces it, so the
@@ -89,9 +89,9 @@ The full comparison is in **[docs/ADR-001-algorithm-choice.md](docs/ADR-001-algo
 
 | Approach | Why not chosen |
 |---|---|
-| GA / Differential Evolution / PSO on all 19 133 variables | need 10^4–10^6 evaluations at 3.3 s each, i.e. hours to weeks; random networks barely move towards the target |
+| GA / Differential Evolution / PSO on all 19 133 variables | need 10^4–10^6 evaluations at ~3.5 s each, i.e. hours to weeks; random networks barely move towards the target |
 | CMA-ES | full covariance for 19 126 floats = 2.9 GB and O(n³) updates; large-scale variants still need ~10^4+ evaluations |
-| Reinforcement learning / backpropagation | form choice (`argmax`), cooldown and pixel rounding are not differentiable; RL needs millions of 4 ms steps |
+| Reinforcement learning / backpropagation | form choice (`argmax`), cooldown and pixel rounding are not differentiable; RL needs millions of 1–2 ms steps |
 | A* / Dijkstra path planning | a reactive network with an 89 x 89 view cannot store a global route; useful only as an analysis tool |
 | **Decomposition + Lloyd (ours)** | uses the problem's structure. Only 13 simulations; each stage is exact, convergent or monotone |
 
@@ -164,7 +164,26 @@ for more on others. Full table: [results/scenario_comparison.md](results/scenari
 | 2a. terrain sampling | O(L / Δ) view extractions (L = total route length, Δ = 6 px) | 1 s |
 | 2b. Lloyd clustering | O(R · I · (n·k·d + k·S·n_i·d)), with n = 8 262, k = 4, d = 121, R = 4, S = 150 | 37 s |
 | 3. refinement | ≤ 1 + 3·iterations official evaluations | 13 evaluations, 45 s |
-| black-box baseline | O(E · C_sim), with E = 10^3–10^5 evaluations and C_sim ≈ 3.3 s | hours to days |
+| black-box baseline | O(E · C_sim), with E = 10^3–10^5 evaluations and C_sim ≈ 3.5 s | hours to days |
+
+### Cost of one evaluation
+
+Measured with `benchmarks/timing.py` (best of 3 runs; [results/timing.md](results/timing.md)):
+
+| Rover | Simulated steps (30 scenarios) | Official, 1 process | Official, 11 processes | fastsim, per chromosome (batch of 64) |
+|---|---|---|---|---|
+| ESA example rover | 10495 | 21.1 s (2.0 ms/step) | 3.71 s | not exact (conv weights) |
+| stage 3 (solution.npy) | 8686 | 11.7 s (1.3 ms/step) | 3.63 s | 0.055 s |
+| stage 4 (solution_cmaes.npy) | 8585 | 12.2 s (1.4 ms/step) | 3.43 s | 0.054 s |
+
+Best of 3 runs. Pool start-up (not included above): 28.9 s. 12 logical CPUs, torch 2.15.0+cpu.
+
+One evaluation has no fixed cost. Every scenario runs until the sample is reached or 500 steps have
+passed, so the cost depends on the rover: ESA's example rover simulates more steps than ours (10 495
+against about 8 600) and each of its steps also costs more (2.0 ms against 1.3–1.4 ms). The 11-process
+pool is only 3–6x faster than one process, because one process already uses 6 PyTorch threads and the
+pool cannot finish before its longest scenarios (500 steps) do. `fastsim` scores one of our chromosomes
+about 65x faster than the pool and more than 200x faster than one process.
 
 ## 5. How to run
 
@@ -181,6 +200,7 @@ python benchmarks/compare.py --plot-only   # redraw the chart from results/bench
 python benchmarks/plot_solution.py         # optional: forms + trajectories figures
 python benchmarks/plot_solution.py results/solution_cmaes.npy   # the same for the stage-4 solution
 python benchmarks/compare_solutions.py     # optional: stage 3 against stage 4, scenario by scenario
+python benchmarks/timing.py               # optional, ~5 min: cost of one evaluation per evaluator
 ```
 
 To check a solution with the plain official code: `udp.fitness(np.load("results/solution.npy"))`.
@@ -200,12 +220,13 @@ rovers/masks.py             stage 2b: Lloyd / k-means++ with the official veloci
 rovers/refine.py            stage 3: simulator-in-the-loop Lloyd with line search
 rovers/fastsim.py           batched simulator: many chromosomes x 30 scenarios in one process. Same
                             scores as the official code for our conv-free controllers; 64 chromosomes
-                            in about 4 s, against 3.3 s for one with the 11-process official evaluator
+                            in about 3.5 s, as long as one takes with the 11-process official evaluator
 rovers/cmaes.py             stage 4: separable CMA-ES on the forms + morph threshold (elitist)
 improve.py                  runs stage 4 from a saved solution and verifies the result officially
 benchmarks/compare.py       random search, (1+1)-ES on full vector and on masks, convergence chart
 benchmarks/plot_solution.py ESA's plots for a solution
 benchmarks/compare_solutions.py  two solutions, scenario by scenario, with the official simulator
+benchmarks/timing.py        time per evaluation: official (1 process, pool) and fastsim
 tests/test_rovers.py        checks against the official code (velocity, network, bounds, clustering)
 tests/test_fastsim.py       the batched simulator against the official code, scenario by scenario
 tests/test_cmaes.py         stage 4: parameter encoding and the never-worse guarantee
