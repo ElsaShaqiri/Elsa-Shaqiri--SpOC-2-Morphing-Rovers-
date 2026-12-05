@@ -1,0 +1,38 @@
+# Project metadata and tool settings. The code is run from the repository root
+# (python solve.py, python -m unittest discover -s tests); installing it is optional:
+#     pip install -e .     makes "import rovers" work from any folder
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "morphing-rovers"
+version = "0.4.0"
+description = "Decomposition algorithm (pure pursuit + Lloyd's algorithm + sep-CMA-ES) for ESA's SpOC-2 Morphing Rovers challenge"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Elsa Shaqiri" }]
+dependencies = [
+    "numpy>=1.24",
+    "torch>=2.0",
+    "torchvision>=0.15",
+    "imageio>=2.20",
+    "matplotlib>=3.6",
+    "cma>=3.3",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.6"]
+
+[tool.setuptools]
+packages = ["rovers"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+# ESA's evaluation code is downloaded, not ours: never lint or reformat it.
+extend-exclude = ["external", "data"]
+
+[tool.ruff.lint]
+# pycodestyle errors/warnings, pyflakes, import order, bugbear, pyupgrade
+select = ["E", "W", "F", "I", "B", "UP"]

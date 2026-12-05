@@ -201,6 +201,7 @@ about 65x faster than the pool and more than 200x faster than one process.
 git clone <this repository> && cd morphing-rovers
 python -m venv .venv && .venv/Scripts/activate        # Windows (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+pip install -e .                       # optional: makes "import rovers" work from any folder
 python scripts/fetch_challenge.py      # downloads ESA's evaluation code + maps (pinned commit)
 python solve.py                        # ~2 min -> results/solution.npy, results/summary.json
 python improve.py --minutes 30         # optional stage 4 -> results/solution_cmaes.npy (+ _summary.json)
@@ -223,6 +224,7 @@ To check a solution with the plain official code: `udp.fitness(np.load("results/
 ## 6. Repository layout
 
 ```
+pyproject.toml              package metadata, dependencies and lint settings
 solve.py                    the full pipeline (stages 1-3 + official verification)
 rovers/official.py          loads ESA's unmodified code; parallel evaluator (30 scenarios over N processes)
 rovers/chromosome.py        named views into the 19 133-element vector (layout read from ESA's network)
