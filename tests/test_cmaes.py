@@ -42,6 +42,9 @@ class TestSearch(unittest.TestCase):
         self.assertLessEqual(result.fitness, result.start_fitness)
         self.assertAlmostEqual(result.start_fitness, float(sim.fitness(x0[None])[0]), places=12)
         self.assertAlmostEqual(result.fitness, float(sim.fitness(result.x[None])[0]), places=12)
+        # the log starts at generation 0 and never goes past the budget
+        self.assertEqual(result.trace[0][2], 0)
+        self.assertTrue(all(0 <= g <= 3 for _, _, g in result.trace))
 
 
 if __name__ == "__main__":

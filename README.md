@@ -136,6 +136,16 @@ local optimum. Its threshold drifted above 1 (τ = 1.16). The efficiency never e
 "always morph", the same policy as stage 1: the whole gain comes from better forms. Details are in
 `results/solution_cmaes_summary.json`.
 
+Is the gain a lucky seed? Stage 4 was repeated with three seeds and the same budget of 100 generations
+(6 400 evaluations each, `--generations 100`). All three runs end between **2.0476 and 2.0498** (mean
+2.0485), a gain of 0.013–0.015 over stage 3, and all three again settle on "always morph" (τ > 1).
+The spread between seeds (0.002) is small next to the gain, so the improvement is reproducible. The
+main run (also seed 1) reaches 2.031 because it runs 4.6x longer (462 generations): at 100 generations
+seed 1 is no better than the other two.
+Details: [results/cmaes_seeds.md](results/cmaes_seeds.md).
+
+![stage 4 with three seeds](results/cmaes_convergence.png)
+
 Per-scenario scores are in [results/summary.json](results/summary.json). The four forms and the 30
 trajectories, drawn with ESA's own plotting code:
 
@@ -194,6 +204,8 @@ pip install -r requirements.txt --extra-index-url https://download.pytorch.org/w
 python scripts/fetch_challenge.py      # downloads ESA's evaluation code + maps (pinned commit)
 python solve.py                        # ~2 min -> results/solution.npy, results/summary.json
 python improve.py --minutes 30         # optional stage 4 -> results/solution_cmaes.npy (+ _summary.json)
+python improve.py --generations 100 --seed 2 --out results/cmaes_seeds/solution_seed2.npy   # seed check
+python benchmarks/plot_cmaes.py        # table + chart of the seed runs in results/cmaes_seeds/
 python -m unittest discover -s tests -v   # also runs on GitHub Actions after every push
 python benchmarks/compare.py --evals 100   # optional, ~25 min: black-box baselines + chart
 python benchmarks/compare.py --plot-only   # redraw the chart from results/benchmark.json
@@ -227,13 +239,15 @@ benchmarks/compare.py       random search, (1+1)-ES on full vector and on masks,
 benchmarks/plot_solution.py ESA's plots for a solution
 benchmarks/compare_solutions.py  two solutions, scenario by scenario, with the official simulator
 benchmarks/timing.py        time per evaluation: official (1 process, pool) and fastsim
+benchmarks/plot_cmaes.py    stage 4 with several seeds: table and convergence chart
 tests/test_rovers.py        checks against the official code (velocity, network, bounds, clustering)
 tests/test_fastsim.py       the batched simulator against the official code, scenario by scenario
 tests/test_cmaes.py         stage 4: parameter encoding and the never-worse guarantee
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
 .github/workflows/tests.yml downloads ESA's files and runs the unit tests on every push (GitHub Actions)
-results/                    solution.npy, summary.json, solution_cmaes.npy (+ summary), benchmark.md, figures
+results/                    solution.npy, summary.json, solution_cmaes.npy (+ summary), benchmark.md, figures;
+                            cmaes_seeds/ holds the three 100-generation stage-4 runs
 ```
 
 ## 7. Notes and limitations

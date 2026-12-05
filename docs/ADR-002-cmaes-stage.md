@@ -35,7 +35,8 @@ search never touches the 18 642 network weights.
 - population 64, initial step 0.3 for mask values (they lie in about [-5, 6]) and 0.1 for τ;
 - warm start from the stage-3 solution;
 - elitist wrapper: the input is scored first and only a strictly better candidate replaces it;
-- fixed time budget (default 30 min), then verification with the unmodified `udp.fitness(x)`.
+- fixed time budget (default 30 min) or, for runs that must be comparable across machines, a fixed
+  number of generations (`--generations`); then verification with the unmodified `udp.fitness(x)`.
 
 Stages 1-3 stay the default pipeline (`solve.py`, ~2 min). Stage 4 is a separate command (`improve.py`).
 
@@ -60,6 +61,23 @@ The search was still improving slowly at the end (2.0322 → 2.0314 over the las
 
 The threshold ended at τ = 1.16. The efficiency is at most 1, so τ > 1 means "always morph", the same policy
 as ADR-001. The 1.5% gain comes entirely from the forms, adjusted to the real cooldown behaviour.
+
+### Seed check (added 2026-12-05)
+
+One run could be a lucky seed. We repeated stage 4 with seeds 1, 2 and 3 and a budget of 100
+generations each (6 400 evaluations; a generation budget, unlike a time budget, does not depend on how
+busy the machine is):
+
+| Seed | Fitness after 100 generations (official) | τ |
+|---|---|---|
+| 1 | 2.0480 | 1.05 |
+| 2 | 2.0476 | 1.15 |
+| 3 | 2.0498 | 1.13 |
+
+Every seed improves on stage 3 by 0.013–0.015 and the seeds differ by at most 0.002, so the gain is
+reproducible. Every seed also ends with τ > 1, the "always morph" policy. The main run's 2.0314 comes
+from its longer budget (462 generations). Table and chart: `results/cmaes_seeds.md`,
+`results/cmaes_convergence.png` (`benchmarks/plot_cmaes.py`).
 
 ## Consequences
 

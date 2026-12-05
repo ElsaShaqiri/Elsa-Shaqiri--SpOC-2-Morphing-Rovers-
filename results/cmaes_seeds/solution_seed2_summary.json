@@ -1,0 +1,76 @@
+{
+  "start_fitness": 2.0628,
+  "fitness": 2.0475921630859375,
+  "morph_threshold": 1.1532,
+  "search_seconds": 483.1,
+  "generations": 100,
+  "simulator_evaluations": 6400,
+  "parameters": {
+    "init": "results/solution.npy",
+    "out": "results/cmaes_seeds/solution_seed2.npy",
+    "minutes": null,
+    "generations": 100,
+    "popsize": 64,
+    "sigma": 0.3,
+    "threshold": null,
+    "threads": null,
+    "seed": 2
+  },
+  "trace": [
+    [
+      0.0,
+      2.0628052512804667,
+      0
+    ],
+    [
+      89.8,
+      2.0625,
+      16
+    ],
+    [
+      117.3,
+      2.0624,
+      21
+    ],
+    [
+      122.8,
+      2.0622,
+      22
+    ],
+    [
+      128.3,
+      2.06,
+      23
+    ],
+    [
+      201.7,
+      2.0591,
+      39
+    ],
+    [
+      220.6,
+      2.0589,
+      44
+    ],
+    [
+      228.3,
+      2.0573,
+      46
+    ],
+    [
+      269.1,
+      2.0546,
+      55
+    ],
+    [
+      280.9,
+      2.0489,
+      58
+    ],
+    [
+      464.3,
+      2.0476,
+      95
+    ]
+  ]
+}

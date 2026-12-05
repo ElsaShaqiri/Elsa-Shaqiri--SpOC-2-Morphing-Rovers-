@@ -54,7 +54,8 @@ class CMAResult:
     start_fitness: float
     generations: int
     evaluations: int
-    trace: list[tuple[float, float]] = field(default_factory=list)  # (seconds, best fitness so far)
+    # (seconds, best fitness so far, generation); the start entry has generation 0
+    trace: list[tuple[float, float, int]] = field(default_factory=list)
 
 
 def cmaes_refine(x_init: np.ndarray, minutes: float = 30.0, *, sim: BatchSim | None = None,
@@ -76,7 +77,7 @@ def cmaes_refine(x_init: np.ndarray, minutes: float = 30.0, *, sim: BatchSim | N
     best_f = start_f
     if f0 < best_f:
         best_f, best_x = f0, to_chromosome(theta0)
-    trace = [(0.0, best_f)]
+    trace = [(0.0, best_f, 0)]
     log(f"[cma-es] start fitness {start_f:.4f}; as a threshold controller (tau = {theta0[-1]:.3f}): {f0:.4f}")
 
     stds = np.concatenate([np.full(N_MASK_PARAMS, sigma), [threshold_sigma]])
@@ -95,7 +96,7 @@ def cmaes_refine(x_init: np.ndarray, minutes: float = 30.0, *, sim: BatchSim | N
         i = int(np.argmin(f))
         if f[i] < best_f:
             best_f, best_x = float(f[i]), to_chromosome(thetas[i])
-            trace.append((round(time.perf_counter() - t0, 1), round(best_f, 4)))
+            trace.append((round(time.perf_counter() - t0, 1), round(best_f, 4), generation))
         if generation % 10 == 0:
             log(f"[cma-es] generation {generation:4d}  evaluations {es.countevals:6d}  best {best_f:.4f}  "
                 f"population median {np.median(f):.4f}  threshold {read_threshold(best_x):.3f}")
