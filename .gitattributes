@@ -1,0 +1,10 @@
+# Store text files with LF line endings in the repository, whatever the platform.
+# Without this, Windows checkouts (core.autocrlf=true) and Linux CI see different bytes,
+# and every commit from Windows prints "LF will be replaced by CRLF" warnings.
+* text=auto eol=lf
+
+# Binary data: never touch line endings, never show text diffs.
+*.npy binary
+*.png binary
+*.jpg binary
+*.JPG binary
