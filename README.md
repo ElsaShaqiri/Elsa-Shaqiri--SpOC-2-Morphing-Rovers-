@@ -243,6 +243,7 @@ benchmarks/compare_solutions.py  two solutions, scenario by scenario, with the o
 benchmarks/timing.py        time per evaluation: official (1 process, pool) and fastsim
 benchmarks/plot_cmaes.py    stage 4 with several seeds: table and convergence chart
 tests/test_rovers.py        checks against the official code (velocity, network, bounds, clustering)
+tests/test_stage2.py        stage 2: Lloyd's cost never increases (the convergence argument)
 tests/test_fastsim.py       the batched simulator against the official code, scenario by scenario
 tests/test_cmaes.py         stage 4: parameter encoding and the never-worse guarantee
 docs/ADR-001-...md          the algorithm decision record
