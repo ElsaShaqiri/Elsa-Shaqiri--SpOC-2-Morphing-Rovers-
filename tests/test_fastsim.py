@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from rovers.controller import assemble  # noqa: E402
 from rovers.fastsim import BatchSim  # noqa: E402
+from rovers.heading import quantize_offsets, wired_chromosome  # noqa: E402
 from rovers.official import ROOT, run_scenario, scenarios  # noqa: E402
 
 # A short route, a long one and one that crosses rough ground, on different maps
@@ -44,6 +45,35 @@ class TestBatchSim(unittest.TestCase):
         together = self.sim.run(np.stack(self.candidates))["fitness"]
         for p, x in enumerate(self.candidates):
             np.testing.assert_array_equal(self.sim.run(x[None])["fitness"][0], together[p])
+
+
+class TestHeadingOffsets(unittest.TestCase):
+    """Stage 5: offsets simulated on the input == offsets wired into the network == official run."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sim = BatchSim()
+        rng = np.random.default_rng(1)
+        cls.masks = rng.normal(1, 3, (4, 11, 11))
+        cls.offsets = quantize_offsets(rng.uniform(-0.4, 0.4, 30))   # up to about 23 degrees
+        cls.straight = wired_chromosome(cls.masks, np.zeros(30), 0.8)
+        cls.wired = wired_chromosome(cls.masks, cls.offsets, 0.8)
+
+    def test_zero_offsets_change_nothing(self):
+        plain = self.sim.run(self.straight[None])["fitness"]
+        np.testing.assert_array_equal(self.sim.run(self.straight[None], offsets=np.zeros(30))["fitness"], plain)
+
+    def test_simulated_offsets_drive_exactly_like_the_wired_network(self):
+        simulated = self.sim.run(self.straight[None], offsets=self.offsets[None])["fitness"][0]
+        np.testing.assert_array_equal(simulated, self.sim.run(self.wired[None])["fitness"][0])
+        self.assertFalse(np.array_equal(simulated, self.sim.run(self.straight[None])["fitness"][0]))
+
+    def test_wired_network_matches_official_bit_for_bit(self):
+        scores = self.sim.run(self.wired[None])["fitness"][0]
+        cases = scenarios()
+        for k in CHECKED:
+            with self.subTest(scenario=cases[k]):
+                self.assertEqual(scores[k], run_scenario(self.wired, *cases[k]))
 
 
 if __name__ == "__main__":

@@ -138,8 +138,14 @@ class BatchSim:
 
     # ------------------------------------------------------------------ simulation
     @torch.no_grad()
-    def run(self, X, record: bool = False) -> dict:
+    def run(self, X, record: bool = False, offsets=None) -> dict:
         """Simulate chromosomes X [P, 19133] on all scenarios.
+
+        ``offsets`` (radians, shape [P, 30] or anything that broadcasts to it) are added to the
+        network's angle-to-target input, so a straight-to-the-sample controller holds that angle
+        to the sample instead (stage 5). This only simulates the effect, for searching offsets
+        quickly: the chromosome itself is unchanged until the offsets are wired into its network
+        (``rovers.heading.wired_chromosome``), which then drives the same routes.
 
         Returns per-scenario 'fitness', 'd' and 'T' as arrays [P, 30], plus 'traj'
         [steps + 1, 30, P, 2] if ``record``.
@@ -147,6 +153,8 @@ class BatchSim:
         X = np.atleast_2d(X)
         net, masks = self._decode(X)
         P, S = X.shape[0], self.n_scen
+        if offsets is not None:   # [S, P], as offset / pi like the angle input itself
+            offsets = torch.as_tensor(np.broadcast_to(np.asarray(offsets, dtype=float), (P, S)).T / np.pi)
         all_masks = masks.unsqueeze(0).expand(S, P, -1, -1)            # [S, P, 4, 121]
 
         map_id = self.map_id[:, None].expand(S, P)
@@ -210,8 +218,9 @@ class BatchSim:
             angle_to_sample = torch.atan2(dvec[..., 1].double(), dvec[..., 0].double())
             dist_ratio = dvec.norm(dim=-1) / orig_dist
             adiff = torch.remainder(angle_to_sample - angle + np.pi, 2 * np.pi) - np.pi
+            angle_input = adiff / np.pi if offsets is None else adiff / np.pi + offsets
             state = torch.cat([torch.stack([mode_eff, (cooldown / mr.MODE_COOLDOWN).float(),
-                                            (adiff / np.pi).float(), dist_ratio,
+                                            angle_input.float(), dist_ratio,
                                             (angle / np.pi / 2).float()], -1),
                                eye[mode]], dim=-1)
             mode_cmd, ang_cmd, new_latent = self._forward(net, rover_view, state, latent)
