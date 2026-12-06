@@ -26,8 +26,13 @@ jobs:
           ruff check .
 
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The project is developed on Windows; ESA's code and the CI default are Linux. Test both.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
 
@@ -49,7 +54,7 @@ jobs:
           path: |
             external
             data
-          key: esa-spoc2-${{ hashFiles('scripts/fetch_challenge.py') }}
+          key: esa-spoc2-${{ runner.os }}-${{ hashFiles('scripts/fetch_challenge.py') }}
 
       - name: Download ESA's challenge files
         run: python scripts/fetch_challenge.py

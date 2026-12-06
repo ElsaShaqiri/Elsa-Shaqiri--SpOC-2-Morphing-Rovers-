@@ -207,7 +207,7 @@ python solve.py                        # ~2 min -> results/solution.npy, results
 python improve.py --minutes 30         # optional stage 4 -> results/solution_cmaes.npy (+ _summary.json)
 python improve.py --generations 100 --seed 2 --out results/cmaes_seeds/solution_seed2.npy   # seed check
 python benchmarks/plot_cmaes.py        # table + chart of the seed runs in results/cmaes_seeds/
-python -m unittest discover -s tests -v   # also runs on GitHub Actions after every push
+python -m unittest discover -s tests -v   # also runs on GitHub Actions (Linux + Windows) after every push
 python benchmarks/compare.py --evals 100   # optional, ~25 min: black-box baselines + chart
 python benchmarks/compare.py --plot-only   # redraw the chart from results/benchmark.json
 python benchmarks/plot_solution.py         # optional: forms + trajectories figures
@@ -247,7 +247,7 @@ tests/test_fastsim.py       the batched simulator against the official code, sce
 tests/test_cmaes.py         stage 4: parameter encoding and the never-worse guarantee
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
-.github/workflows/tests.yml lints the code (ruff) and runs the unit tests on every push (GitHub Actions)
+.github/workflows/tests.yml lints the code (ruff) and runs the unit tests on Linux and Windows on every push
 results/                    solution.npy, summary.json, solution_cmaes.npy (+ summary), benchmark.md, figures;
                             cmaes_seeds/ holds the three 100-generation stage-4 runs
 ```
