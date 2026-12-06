@@ -48,6 +48,13 @@ class TestSubmission(unittest.TestCase):
             with self.subTest(label), self.assertRaises(ValueError):
                 ms.submission(v)
 
+    def test_final_submission_is_the_final_solution(self):
+        entry = json.loads((ROOT / "results" / "submission_final.json").read_text(encoding="utf-8"))[0]
+        final = np.load(ROOT / "results" / "solution_final.npy")
+        np.testing.assert_array_equal(np.array(entry["decisionVector"]), final)
+        self.assertEqual(ms.check_vector(final).shape, final.shape)
+        self.assertIn("udp.fitness: 1.639644", entry["description"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,15 +6,21 @@ Course project for **Dizajni dhe Analiza e Algoritmeve**.
 Problem: [SpOC-2 "Morphing Rovers"](https://optimize.esa.int/challenge/spoc-2-morphing-rovers/p/morphing-rovers)
 from ESA's Advanced Concepts Team (GECCO 2023 Space Optimisation Competition).
 
-**Result:** official fitness **2.063**, against **7.98** for ESA's example rover (lower is better, 1.0 is the
-theoretical optimum). It takes **13 simulator evaluations and about 2 minutes** on a 12-thread CPU.
-Generic black-box optimisers given 100 evaluations each do worse: the best of them reaches 2.54 after
-7 minutes (see [Results](#4-results)).
+**Final result: official fitness 1.6396** (`results/solution_final.npy`; upload file
+`results/submission_final.json`). ESA's example rover scores **7.98**, and the best entry on the public
+leaderboard (Nov 2026) **1.856**. Lower is better; 1.0 is the theoretical optimum.
 
-An optional **stage 4** (separable CMA-ES, run against a batched copy of the simulator) takes the same
-solution from 2.063 to **2.031** in 30 minutes ([ADR-002](docs/ADR-002-cmaes-stage.md)).
-**Stage 5** lets each rover follow a gentle curve instead of the straight line and takes it to **1.810**
-in 14 seconds of search ([Stage 5](#stage-5-curved-routes---headingpy-finalpy)).
+How the score came down, every number checked with ESA's unmodified `udp.fitness`:
+
+| Stages | What they add | Fitness | Time |
+|---|---|---|---|
+| 1-3 (`solve.py`) | analytic steering + forms by clustering (Lloyd / k-means) | 2.063 | ~2 min, 13 simulator evaluations |
+| 4 (`improve.py`) | separable CMA-ES on the forms, batched simulator ([ADR-002](docs/ADR-002-cmaes-stage.md)) | 2.031 | 30 min |
+| 5-6 (`final.py offsets`, `cycle`) | a curved route per scenario, wired into the network | 1.810 | 36 min |
+| 7 (`final.py legs`) | up to 6 legs per route + a morph threshold per scenario ([ADR-003](docs/ADR-003-curved-routes.md)) | **1.640** | 14 min |
+
+Stages 1-3 alone already beat generic black-box optimisers: given 100 evaluations each, the best of them
+reaches 2.54 after 7 minutes (see [Results](#4-results)).
 
 ![Best fitness vs. computing time](results/convergence.png)
 
@@ -138,7 +144,7 @@ scenario also gets its own morph threshold.
   then a fine sweep and 6 x 192 random rows around the current parameters; 3 rounds.
 
 From the stage-6 solution: **1.8098 → 1.6396** (official; 14 min, 7 449 candidate rows). Per-scenario legs, switch points
-and thresholds: `results/solution_legs_summary.json`.
+and thresholds: `results/solution_legs_summary.json`. Design and results: [ADR-003](docs/ADR-003-curved-routes.md).
 
 ## 3. Why this algorithm and not another
 
@@ -185,11 +191,25 @@ Ablation of the pipeline:
 | Stage 1 only (analytic controller, flat forms of all ones) | 2.69 |
 | + Stage 2, per-patch clustering | 2.19 |
 | + Stage 2, per-window clustering (models the cooldown) | 2.075 |
-| + Stage 3, simulator-in-the-loop Lloyd (**final**) | **2.063** |
+| + Stage 3, simulator-in-the-loop Lloyd | **2.063** |
 | + Stage 4, sep-CMA-ES on forms + threshold (30 min, 29 568 batched-simulator evaluations) | **2.031** |
 | + Stage 5, a heading offset per scenario (188 candidates each, 14 s search) | **1.810** |
 | + Stage 6, forms <-> offsets cycle (3 rounds x 150 CMA-ES generations, 36 min) | 1.810 (1.8098) |
-| + Stage 7, up to 6 legs per route + a morph threshold per scenario (14 min) | **1.640** |
+| + Stage 7, up to 6 legs per route + a morph threshold per scenario (14 min) = **final** | **1.640** |
+
+Per scenario, final (stage 4 in brackets); * = sample not reached within the 500 steps (the same two
+routes as in stage 4). Every one of the 30 scenarios improves:
+
+| Map | Sc. 1 | Sc. 2 | Sc. 3 | Sc. 4 | Sc. 5 |
+|---|---|---|---|---|---|
+| 1 | 1.61 (1.88) | 1.47 (1.97) | 1.34 (1.64) | 1.53 (1.74) | 1.33 (1.46) |
+| 2 | 1.79 (2.09) * | 1.77 (1.96) | 1.57 (1.83) | 1.74 (2.33) | 1.85 (2.62) |
+| 3 | 1.73 (2.05) | 2.12 (2.68) | 1.67 (1.77) * | 1.24 (2.06) | 2.16 (2.70) |
+| 4 | 1.57 (2.24) | 2.69 (3.28) | 1.39 (1.71) | 1.56 (1.93) | 1.15 (1.46) |
+| 5 | 1.81 (2.09) | 1.82 (2.39) | 1.49 (1.79) | 1.69 (2.25) | 1.80 (1.93) |
+| 6 | 1.82 (2.12) | 1.37 (1.99) | 1.25 (1.42) | 1.10 (1.23) | 1.74 (2.34) |
+
+Public leaderboard for comparison (Nov 2026, same official score): 1.856, 1.939, 1.943, 2.021, 2.035, ...
 
 Stage 4 is slow next to stages 1-3 (30 minutes for a 1.5% gain) because stage 3 already ends close to a
 local optimum. Its threshold drifted above 1 (τ = 1.16). The efficiency never exceeds 1, so that means
@@ -269,7 +289,7 @@ python improve.py --generations 100 --seed 2 --out results/cmaes_seeds/solution_
 python final.py offsets                # stage 5 -> results/solution_offsets.npy (+ _summary.json)
 python final.py cycle                  # stage 6, ~35 min -> results/solution_cycle.npy (+ _summary.json)
 python final.py legs                   # stage 7 -> results/solution_legs.npy (+ _summary.json)
-python scripts/make_submission.py results/solution_offsets.npy   # JSON for optimize.esa.int (scored first)
+python scripts/make_submission.py results/solution_final.npy --name final --out results/submission_final.json
 python benchmarks/plot_cmaes.py        # table + chart of the seed runs in results/cmaes_seeds/
 python -m unittest discover -s tests -v   # also runs on GitHub Actions (Linux + Windows) after every push
 python benchmarks/compare.py --evals 100   # optional, ~25 min: black-box baselines + chart
@@ -322,9 +342,11 @@ tests/test_legs.py          stage 7: stored exactly; wired network == simulated 
 tests/test_submission.py    the submission file: ESA's format, numbers read back bit for bit, bad vectors rejected
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
+docs/ADR-003-...md          stages 5-7: curved routes and per-scenario thresholds wired into the network
 .github/workflows/tests.yml lints the code (ruff) and runs the unit tests on Linux and Windows on every push
 results/                    solution.npy, summary.json, solution_cmaes.npy, solution_offsets.npy,
-                            solution_cycle.npy and solution_legs.npy (+ summaries), benchmark.md, figures;
+                            solution_cycle.npy and solution_legs.npy (+ summaries); solution_final.npy
+                            (= solution_legs.npy) and submission_final.json; benchmark.md, figures;
                             cmaes_seeds/ holds the three 100-generation stage-4 runs
 ```
 
@@ -336,10 +358,12 @@ results/                    solution.npy, summary.json, solution_cmaes.npy, solu
   becomes float32 and `rotate` rejects it. `rovers/official.py` restores the original float64 arithmetic
   when it imports the module. ESA's file is not edited. ESA's own server may differ from these local
   scores in the last digits.
-- **No terrain vision.** Stages 1-4 drive straight at the sample; stage 5 bends each route by one fixed
-  angle, chosen offline per scenario. A rover that reacts to the terrain it sees would need the
-  convolutional part of the network, which is left at zero. Note that `fastsim.py` is only exact while
-  the convolution weights are zero.
+- **A planned route per scenario, not terrain vision.** Stages 5-7 recognise each of the 30 scenarios by
+  its first angle input and replay a route planned offline for it (a lookup table inside the network).
+  That is allowed, because the challenge scores exactly these 30 scenarios, but such a rover would not
+  generalise to a new map. A rover that reacts to the terrain it sees would need the convolutional part
+  of the network, which is left at zero. Note that `fastsim.py` is only exact while the convolution
+  weights are zero.
 
 ## Credits
 
