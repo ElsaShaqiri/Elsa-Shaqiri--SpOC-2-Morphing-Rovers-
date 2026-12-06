@@ -233,6 +233,7 @@ python solve.py                        # ~2 min -> results/solution.npy, results
 python improve.py --minutes 30         # optional stage 4 -> results/solution_cmaes.npy (+ _summary.json)
 python improve.py --generations 100 --seed 2 --out results/cmaes_seeds/solution_seed2.npy   # seed check
 python final.py offsets                # stage 5 -> results/solution_offsets.npy (+ _summary.json)
+python scripts/make_submission.py results/solution_offsets.npy   # JSON for optimize.esa.int (scored first)
 python benchmarks/plot_cmaes.py        # table + chart of the seed runs in results/cmaes_seeds/
 python -m unittest discover -s tests -v   # also runs on GitHub Actions (Linux + Windows) after every push
 python benchmarks/compare.py --evals 100   # optional, ~25 min: black-box baselines + chart
@@ -267,6 +268,7 @@ rovers/heading.py           stage 5 controller: a heading offset per scenario, l
                             (idea: team ML Actonauts; construction and code: ours)
 improve.py                  runs stage 4 from a saved solution and verifies the result officially
 final.py                    runs stage 5 (offset scan) from a saved solution and verifies it officially
+scripts/make_submission.py  checks a solution (bounds, official score) and writes the optimize.esa.int JSON
 benchmarks/compare.py       random search, (1+1)-ES on full vector and on masks, convergence chart
 benchmarks/plot_solution.py ESA's plots for a solution
 benchmarks/compare_solutions.py  two solutions, scenario by scenario, with the official simulator
@@ -277,6 +279,7 @@ tests/test_stage2.py        stage 2: k-means++ seeding, and Lloyd's cost never i
 tests/test_heading.py       stage 5: every scenario's offset is stored exactly and held for the whole run
 tests/test_fastsim.py       the batched simulator against the official code, scenario by scenario
 tests/test_cmaes.py         stage 4: parameter encoding and the never-worse guarantee
+tests/test_submission.py    the submission file: ESA's format, numbers read back bit for bit, bad vectors rejected
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
 .github/workflows/tests.yml lints the code (ruff) and runs the unit tests on Linux and Windows on every push
