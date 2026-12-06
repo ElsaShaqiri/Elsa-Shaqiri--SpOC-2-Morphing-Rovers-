@@ -1,0 +1,227 @@
+{
+  "start_fitness": 2.0314,
+  "fitness": 1.8104304075241089,
+  "morph_threshold": 1.1626,
+  "search_seconds": 13.9,
+  "candidates_per_scenario": 188,
+  "parameters": {
+    "threads": null,
+    "stage": "offsets",
+    "init": "results/solution_cmaes.npy",
+    "out": "results/solution_offsets.npy",
+    "step_deg": 1.0,
+    "max_deg": 85.0
+  },
+  "scenarios": [
+    {
+      "map": 1,
+      "scenario": 1,
+      "offset_deg": 7.119,
+      "before": 1.8793,
+      "after": 1.7713
+    },
+    {
+      "map": 1,
+      "scenario": 2,
+      "offset_deg": 6.987,
+      "before": 1.9666,
+      "after": 1.6161
+    },
+    {
+      "map": 1,
+      "scenario": 3,
+      "offset_deg": -10.854,
+      "before": 1.6416,
+      "after": 1.4398
+    },
+    {
+      "map": 1,
+      "scenario": 4,
+      "offset_deg": -9.404,
+      "before": 1.743,
+      "after": 1.634
+    },
+    {
+      "map": 1,
+      "scenario": 5,
+      "offset_deg": -13.755,
+      "before": 1.4629,
+      "after": 1.4224
+    },
+    {
+      "map": 2,
+      "scenario": 1,
+      "offset_deg": 5.01,
+      "before": 2.09,
+      "after": 1.8813
+    },
+    {
+      "map": 2,
+      "scenario": 2,
+      "offset_deg": -9.009,
+      "before": 1.9607,
+      "after": 1.9214
+    },
+    {
+      "map": 2,
+      "scenario": 3,
+      "offset_deg": -2.988,
+      "before": 1.8275,
+      "after": 1.7553
+    },
+    {
+      "map": 2,
+      "scenario": 4,
+      "offset_deg": -7.866,
+      "before": 2.3301,
+      "after": 2.0961
+    },
+    {
+      "map": 2,
+      "scenario": 5,
+      "offset_deg": -16.26,
+      "before": 2.6195,
+      "after": 1.9377
+    },
+    {
+      "map": 3,
+      "scenario": 1,
+      "offset_deg": -0.879,
+      "before": 2.0497,
+      "after": 1.9867
+    },
+    {
+      "map": 3,
+      "scenario": 2,
+      "offset_deg": -6.592,
+      "before": 2.6795,
+      "after": 2.3069
+    },
+    {
+      "map": 3,
+      "scenario": 3,
+      "offset_deg": -18.501,
+      "before": 1.772,
+      "after": 1.7604
+    },
+    {
+      "map": 3,
+      "scenario": 4,
+      "offset_deg": 18.018,
+      "before": 2.0564,
+      "after": 1.3616
+    },
+    {
+      "map": 3,
+      "scenario": 5,
+      "offset_deg": -7.998,
+      "before": 2.7045,
+      "after": 2.3543
+    },
+    {
+      "map": 4,
+      "scenario": 1,
+      "offset_deg": -18.984,
+      "before": 2.2442,
+      "after": 1.7231
+    },
+    {
+      "map": 4,
+      "scenario": 2,
+      "offset_deg": 5.273,
+      "before": 3.2785,
+      "after": 3.0539
+    },
+    {
+      "map": 4,
+      "scenario": 3,
+      "offset_deg": -8.613,
+      "before": 1.7064,
+      "after": 1.5533
+    },
+    {
+      "map": 4,
+      "scenario": 4,
+      "offset_deg": -7.251,
+      "before": 1.9334,
+      "after": 1.7013
+    },
+    {
+      "map": 4,
+      "scenario": 5,
+      "offset_deg": 5.01,
+      "before": 1.4634,
+      "after": 1.2417
+    },
+    {
+      "map": 5,
+      "scenario": 1,
+      "offset_deg": -5.01,
+      "before": 2.086,
+      "after": 2.0183
+    },
+    {
+      "map": 5,
+      "scenario": 2,
+      "offset_deg": 9.141,
+      "before": 2.3868,
+      "after": 2.0196
+    },
+    {
+      "map": 5,
+      "scenario": 3,
+      "offset_deg": 2.725,
+      "before": 1.7936,
+      "after": 1.6232
+    },
+    {
+      "map": 5,
+      "scenario": 4,
+      "offset_deg": -17.007,
+      "before": 2.2496,
+      "after": 1.9478
+    },
+    {
+      "map": 5,
+      "scenario": 5,
+      "offset_deg": 0.0,
+      "before": 1.9265,
+      "after": 1.9265
+    },
+    {
+      "map": 6,
+      "scenario": 1,
+      "offset_deg": -3.999,
+      "before": 2.1195,
+      "after": 2.0441
+    },
+    {
+      "map": 6,
+      "scenario": 2,
+      "offset_deg": 18.018,
+      "before": 1.9861,
+      "after": 1.5971
+    },
+    {
+      "map": 6,
+      "scenario": 3,
+      "offset_deg": 10.02,
+      "before": 1.4159,
+      "after": 1.3792
+    },
+    {
+      "map": 6,
+      "scenario": 4,
+      "offset_deg": 1.011,
+      "before": 1.2282,
+      "after": 1.2223
+    },
+    {
+      "map": 6,
+      "scenario": 5,
+      "offset_deg": -2.241,
+      "before": 2.3407,
+      "after": 2.0164
+    }
+  ]
+}

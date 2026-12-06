@@ -13,6 +13,8 @@ Generic black-box optimisers given 100 evaluations each do worse: the best of th
 
 An optional **stage 4** (separable CMA-ES, run against a batched copy of the simulator) takes the same
 solution from 2.063 to **2.031** in 30 minutes ([ADR-002](docs/ADR-002-cmaes-stage.md)).
+**Stage 5** lets each rover follow a gentle curve instead of the straight line and takes it to **1.810**
+in 14 seconds of search ([Stage 5](#stage-5-curved-routes---headingpy-finalpy)).
 
 ![Best fitness vs. computing time](results/convergence.png)
 
@@ -83,6 +85,29 @@ solution:
 - **Elitist wrapper.** The input is scored first and only a strictly better candidate replaces it, so the
   result is never worse than stage 3. The final vector is again verified with `udp.fitness(x)`.
 
+### Stage 5: curved routes - `heading.py`, `final.py`
+Stages 1-4 drive straight at the sample. Stage 5 gives the rover of scenario k a constant angle φ_k
+between its heading and the sample. For |φ| < 90° the distance still shrinks at speed v·cos φ, so the
+rover still arrives, along an equiangular spiral of length d₀ / cos φ: a slightly longer route that can
+swing around rough ground. The idea of per-scenario offsets comes from team **ML Actonauts**
+([github.com/pinouche/morphing-rovers-esa](https://github.com/pinouche/morphing-rovers-esa)); the
+construction and the code here are our own.
+
+- **The network recognises the scenario.** At step 0 every rover faces east, so the input
+  angle-to-sample / π is a different number in each of the 30 scenarios. A staircase of steep Hardtanh
+  neurons maps it to that scenario's φ_k, and a recurrent neuron with weight 1 latches φ_k for the rest of
+  the run (`rovers/heading.py`, layer by layer in its docstring).
+- **Exact arithmetic.** Offsets are rounded to multiples of 2⁻¹² π, so every sum in the network is exact in
+  float32: the batched simulator and ESA's evaluator agree bit for bit (tested on Linux and Windows).
+- **Separable search.** Each latch acts only in its own scenario, so the 30 offsets do not interact. One
+  batch of runs tries every candidate in all 30 scenarios at once and each scenario keeps its own best:
+  a 1° grid over ±85°, then 17 points around each best. That is 188 candidates per scenario, 188 batched
+  runs instead of 188³⁰ combinations. The current offset is always a candidate, so no scenario gets worse.
+
+From the stage-4 solution (same forms and threshold) this gives **2.031 → 1.810** (official). 29 of the 30
+scenarios improve. The offsets stay small (at most 19°), and the largest gain is map 3, scenario 4
+(2.06 → 1.36, φ = 18°). Per-scenario results: `results/solution_offsets_summary.json`.
+
 ## 3. Why this algorithm and not another
 
 The full comparison is in **[docs/ADR-001-algorithm-choice.md](docs/ADR-001-algorithm-choice.md)**. In short:
@@ -130,6 +155,7 @@ Ablation of the pipeline:
 | + Stage 2, per-window clustering (models the cooldown) | 2.075 |
 | + Stage 3, simulator-in-the-loop Lloyd (**final**) | **2.063** |
 | + Stage 4, sep-CMA-ES on forms + threshold (30 min, 29 568 batched-simulator evaluations) | **2.031** |
+| + Stage 5, a heading offset per scenario (188 candidates each, 14 s search) | **1.810** |
 
 Stage 4 is slow next to stages 1-3 (30 minutes for a 1.5% gain) because stage 3 already ends close to a
 local optimum. Its threshold drifted above 1 (τ = 1.16). The efficiency never exceeds 1, so that means
@@ -206,6 +232,7 @@ python scripts/fetch_challenge.py      # downloads ESA's evaluation code + maps 
 python solve.py                        # ~2 min -> results/solution.npy, results/summary.json
 python improve.py --minutes 30         # optional stage 4 -> results/solution_cmaes.npy (+ _summary.json)
 python improve.py --generations 100 --seed 2 --out results/cmaes_seeds/solution_seed2.npy   # seed check
+python final.py offsets                # stage 5 -> results/solution_offsets.npy (+ _summary.json)
 python benchmarks/plot_cmaes.py        # table + chart of the seed runs in results/cmaes_seeds/
 python -m unittest discover -s tests -v   # also runs on GitHub Actions (Linux + Windows) after every push
 python benchmarks/compare.py --evals 100   # optional, ~25 min: black-box baselines + chart
@@ -239,6 +266,7 @@ rovers/cmaes.py             stage 4: separable CMA-ES on the forms + morph thres
 rovers/heading.py           stage 5 controller: a heading offset per scenario, latched in the recurrent layer
                             (idea: team ML Actonauts; construction and code: ours)
 improve.py                  runs stage 4 from a saved solution and verifies the result officially
+final.py                    runs stage 5 (offset scan) from a saved solution and verifies it officially
 benchmarks/compare.py       random search, (1+1)-ES on full vector and on masks, convergence chart
 benchmarks/plot_solution.py ESA's plots for a solution
 benchmarks/compare_solutions.py  two solutions, scenario by scenario, with the official simulator
@@ -252,7 +280,8 @@ tests/test_cmaes.py         stage 4: parameter encoding and the never-worse guar
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
 .github/workflows/tests.yml lints the code (ruff) and runs the unit tests on Linux and Windows on every push
-results/                    solution.npy, summary.json, solution_cmaes.npy (+ summary), benchmark.md, figures;
+results/                    solution.npy, summary.json, solution_cmaes.npy and solution_offsets.npy
+                            (+ summaries), benchmark.md, figures;
                             cmaes_seeds/ holds the three 100-generation stage-4 runs
 ```
 
@@ -264,11 +293,13 @@ results/                    solution.npy, summary.json, solution_cmaes.npy (+ su
   becomes float32 and `rotate` rejects it. `rovers/official.py` restores the original float64 arithmetic
   when it imports the module. ESA's file is not edited. ESA's own server may differ from these local
   scores in the last digits.
-- **Straight-line assumption.** The rover always drives straight at the sample. Terrain-aware detours would
-  need the convolutional part of the network, which is left at zero. Stage 4 now runs sep-CMA-ES on the
-  forms; the same search over steering weights, **warm-started from this solution**, is future work.
-  Note that `fastsim.py` is only exact while the convolution weights are zero.
+- **No terrain vision.** Stages 1-4 drive straight at the sample; stage 5 bends each route by one fixed
+  angle, chosen offline per scenario. A rover that reacts to the terrain it sees would need the
+  convolutional part of the network, which is left at zero. Note that `fastsim.py` is only exact while
+  the convolution weights are zero.
 
 ## Credits
 
 Problem, simulator and data: ESA Advanced Concepts Team, SpOC 2023. Height maps derived from NASA MOLA MEGDR.
+Per-scenario heading offsets (stage 5): idea from team ML Actonauts,
+[github.com/pinouche/morphing-rovers-esa](https://github.com/pinouche/morphing-rovers-esa).

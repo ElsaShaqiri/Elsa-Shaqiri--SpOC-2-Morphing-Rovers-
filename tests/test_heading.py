@@ -15,11 +15,13 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from rovers.controller import assemble  # noqa: E402
+from rovers.fastsim import BatchSim  # noqa: E402
 from rovers.heading import (  # noqa: E402
     OFFSET_QUANTUM,
     quantize_offsets,
     read_offsets,
     read_threshold,
+    scan_offsets,
     scenario_codes,
     wired_chromosome,
 )
@@ -86,6 +88,30 @@ class TestWiredNetwork(unittest.TestCase):
         lower, upper = (np.asarray(b) for b in load().udp.get_bounds())
         x = wired_chromosome(MASKS * 50, random_offsets(1), 0.7)
         self.assertTrue(np.all(x >= lower) and np.all(x <= upper))
+
+
+class TestScanOffsets(unittest.TestCase):
+    """Stage 5 on a coarse grid (5 + 5 offsets per scenario), to keep the test quick."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sim = BatchSim()
+        cls.start = wired_chromosome(MASKS, np.zeros(30), 0.8)
+        cls.result = scan_offsets(cls.sim, cls.start, coarse_deg=30.0, max_deg=60.0, fine_points=5, log=lambda _: None)
+
+    def test_no_scenario_gets_worse(self):
+        r = self.result
+        np.testing.assert_array_equal(r.start, self.sim.run(self.start[None])["fitness"][0])
+        self.assertTrue(np.all(r.scores <= r.start))
+        self.assertLess(r.scores.mean(), r.start.mean())
+        self.assertEqual(r.candidates, 10)
+
+    def test_result_is_a_wired_network_with_those_offsets(self):
+        r = self.result
+        np.testing.assert_array_equal(read_offsets(r.x), r.offsets)
+        np.testing.assert_array_equal(quantize_offsets(r.offsets), r.offsets)
+        self.assertEqual(read_threshold(r.x), 0.8)
+        np.testing.assert_array_equal(self.sim.run(r.x[None])["fitness"][0], r.scores)
 
 
 if __name__ == "__main__":

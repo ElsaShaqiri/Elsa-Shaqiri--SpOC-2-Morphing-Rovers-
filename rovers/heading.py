@@ -26,6 +26,7 @@ and the official evaluator reproduces the batched simulator bit for bit.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 import numpy as np
 import torch
@@ -123,3 +124,57 @@ def read_offsets(x: np.ndarray) -> np.ndarray:
         _, _, latent = network(torch.zeros(mod.VISIBLE_SIZE + 1, mod.VISIBLE_SIZE + 1), state, torch.zeros(hidden))
         offsets.append(float(latent[0, 2]) * np.pi)
     return quantize_offsets(np.array(offsets))
+
+
+@dataclass
+class ScanResult:
+    x: np.ndarray                  # wired chromosome with the chosen offsets
+    offsets: np.ndarray            # radians, one per scenario
+    start: np.ndarray              # per-scenario fitness before the scan
+    scores: np.ndarray             # per-scenario fitness after the scan (batched simulator)
+    candidates: int                # offsets tried per scenario
+
+
+def scan_offsets(sim, x: np.ndarray, coarse_deg: float = 1.0, max_deg: float = 85.0,
+                 fine_points: int = 17, chunk: int = 48, log=print) -> ScanResult:
+    """Stage 5: give every scenario its best heading offset, keeping x's forms and threshold.
+
+    The 30 scenarios do not interact (each latch only acts in its own scenario), so one batch of
+    runs serves all of them: every candidate offset is tried in every scenario at once, and each
+    scenario keeps the offset that scored best there. First a coarse grid over
+    [-max_deg, max_deg], then a fine grid of ``fine_points`` around each scenario's best. The
+    current offset is always a candidate, so no scenario gets worse. ``sim`` is a
+    ``rovers.fastsim.BatchSim``; the offsets are simulated on the input (``sim.run(offsets=...)``),
+    which drives exactly like the wired network that is returned.
+    """
+    masks, threshold = Chromosome(x).masks, read_threshold(x)
+    current = read_offsets(x)
+    base = wired_chromosome(masks, np.zeros(len(current)), threshold)
+    scen = np.arange(len(current))
+
+    def evaluate(cands: np.ndarray) -> np.ndarray:        # [G, 30] radians -> fitness [G, 30]
+        parts = np.array_split(cands, max(1, int(np.ceil(len(cands) / chunk))))
+        return np.concatenate([sim.run(np.repeat(base[None], len(c), axis=0), offsets=c)["fitness"] for c in parts])
+
+    best = current.copy()
+    best_f = evaluate(best[None])[0]
+    start = best_f.copy()
+    coarse = quantize_offsets(np.radians(np.arange(-max_deg, max_deg + 1e-9, coarse_deg)))
+    fine = np.radians(np.linspace(-coarse_deg, coarse_deg, fine_points))
+    tried = 0
+    for cands in (np.repeat(coarse[:, None], len(scen), axis=1), None):
+        if cands is None:                                   # fine grid around each scenario's best so far
+            cands = quantize_offsets(best[None, :] + fine[:, None])
+        scores = evaluate(cands)
+        k = scores.argmin(axis=0)
+        better = scores[k, scen] < best_f
+        best = np.where(better, cands[k, scen], best)
+        best_f = np.where(better, scores[k, scen], best_f)
+        tried += len(cands)
+        log(f"[offsets] {len(cands):3d} candidates per scenario: mean fitness {best_f.mean():.4f}")
+
+    x_new = wired_chromosome(masks, best, threshold)
+    check = sim.run(x_new[None])["fitness"][0]
+    assert np.array_equal(check, best_f), "the wired network must drive exactly like the simulated offsets"
+    log(f"[offsets] {start.mean():.4f} -> {check.mean():.4f}")
+    return ScanResult(x_new, best, start, check, tried)
