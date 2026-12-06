@@ -108,6 +108,18 @@ From the stage-4 solution (same forms and threshold) this gives **2.031 → 1.81
 scenarios improve. The offsets stay small (at most 19°), and the largest gain is map 3, scenario 4
 (2.06 → 1.36, φ = 18°). Per-scenario results: `results/solution_offsets_summary.json`.
 
+### Stage 6: forms <-> offsets cycle - `cmaes.py`, `final.py cycle`
+The forms of stage 4 were fitted to straight routes. Stage 6 alternates the two searches: sep-CMA-ES on
+the forms and the threshold with the stage-5 network kept as it is (`cmaes_refine(..., keep_network=True)`),
+then a new offset scan for the new forms. Each step keeps its input as a candidate, so the score never
+gets worse.
+
+Result (3 rounds x 150 generations, 36 min): **1.8104 → 1.8098**, and all of it comes from the offset
+scans. CMA-ES found no better forms: in every generation the population median was 1.83-1.86, i.e. even
+small changes of the forms cost about 1.5-3%. A morph decision is a threshold test, so a small change in
+a form can move a morph by one step, and the forms of stage 4 already sit at a narrow local optimum for
+these routes. The routes, not the forms, are where the remaining gain is.
+
 ## 3. Why this algorithm and not another
 
 The full comparison is in **[docs/ADR-001-algorithm-choice.md](docs/ADR-001-algorithm-choice.md)**. In short:
@@ -156,6 +168,7 @@ Ablation of the pipeline:
 | + Stage 3, simulator-in-the-loop Lloyd (**final**) | **2.063** |
 | + Stage 4, sep-CMA-ES on forms + threshold (30 min, 29 568 batched-simulator evaluations) | **2.031** |
 | + Stage 5, a heading offset per scenario (188 candidates each, 14 s search) | **1.810** |
+| + Stage 6, forms <-> offsets cycle (3 rounds x 150 CMA-ES generations, 36 min) | 1.810 (1.8098) |
 
 Stage 4 is slow next to stages 1-3 (30 minutes for a 1.5% gain) because stage 3 already ends close to a
 local optimum. Its threshold drifted above 1 (τ = 1.16). The efficiency never exceeds 1, so that means
@@ -233,6 +246,7 @@ python solve.py                        # ~2 min -> results/solution.npy, results
 python improve.py --minutes 30         # optional stage 4 -> results/solution_cmaes.npy (+ _summary.json)
 python improve.py --generations 100 --seed 2 --out results/cmaes_seeds/solution_seed2.npy   # seed check
 python final.py offsets                # stage 5 -> results/solution_offsets.npy (+ _summary.json)
+python final.py cycle                  # stage 6, ~35 min -> results/solution_cycle.npy (+ _summary.json)
 python scripts/make_submission.py results/solution_offsets.npy   # JSON for optimize.esa.int (scored first)
 python benchmarks/plot_cmaes.py        # table + chart of the seed runs in results/cmaes_seeds/
 python -m unittest discover -s tests -v   # also runs on GitHub Actions (Linux + Windows) after every push
@@ -263,11 +277,12 @@ rovers/refine.py            stage 3: simulator-in-the-loop Lloyd with line searc
 rovers/fastsim.py           batched simulator: many chromosomes x 30 scenarios in one process. Same
                             scores as the official code for our conv-free controllers; 64 chromosomes
                             in about 3.5 s, as long as one takes with the 11-process official evaluator
-rovers/cmaes.py             stage 4: separable CMA-ES on the forms + morph threshold (elitist)
+rovers/cmaes.py             stages 4 and 6: separable CMA-ES on the forms + morph threshold (elitist)
 rovers/heading.py           stage 5 controller: a heading offset per scenario, latched in the recurrent layer
                             (idea: team ML Actonauts; construction and code: ours)
 improve.py                  runs stage 4 from a saved solution and verifies the result officially
-final.py                    runs stage 5 (offset scan) from a saved solution and verifies it officially
+final.py                    runs stage 5 (offset scan) and stage 6 (forms <-> offsets cycle) from a saved
+                            solution and verifies the result officially
 scripts/make_submission.py  checks a solution (bounds, official score) and writes the optimize.esa.int JSON
 benchmarks/compare.py       random search, (1+1)-ES on full vector and on masks, convergence chart
 benchmarks/plot_solution.py ESA's plots for a solution
@@ -278,13 +293,13 @@ tests/test_rovers.py        checks against the official code (velocity, network,
 tests/test_stage2.py        stage 2: k-means++ seeding, and Lloyd's cost never increases (convergence)
 tests/test_heading.py       stage 5: every scenario's offset is stored exactly and held for the whole run
 tests/test_fastsim.py       the batched simulator against the official code, scenario by scenario
-tests/test_cmaes.py         stage 4: parameter encoding and the never-worse guarantee
+tests/test_cmaes.py         stages 4 and 6: parameter encoding, never worse, stage-5 network kept intact
 tests/test_submission.py    the submission file: ESA's format, numbers read back bit for bit, bad vectors rejected
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
 .github/workflows/tests.yml lints the code (ruff) and runs the unit tests on Linux and Windows on every push
-results/                    solution.npy, summary.json, solution_cmaes.npy and solution_offsets.npy
-                            (+ summaries), benchmark.md, figures;
+results/                    solution.npy, summary.json, solution_cmaes.npy, solution_offsets.npy and
+                            solution_cycle.npy (+ summaries), benchmark.md, figures;
                             cmaes_seeds/ holds the three 100-generation stage-4 runs
 ```
 
