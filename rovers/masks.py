@@ -116,7 +116,7 @@ def lloyd(patches: torch.Tensor, k: int, rng: np.random.Generator, max_iter: int
           window: torch.Tensor | None = None) -> MaskResult:
     forms = _kmeans_pp(patches, k, rng)
     history = [windowed_cost(forms, patches, window)]
-    for iteration in range(1, max_iter + 1):
+    for _ in range(max_iter):
         assignment = _assign(forms, patches, window)
         for i in range(k):
             cluster = patches[assignment == i]
@@ -138,7 +138,8 @@ def lloyd(patches: torch.Tensor, k: int, rng: np.random.Generator, max_iter: int
     usage = np.bincount(best.numpy(), minlength=k) / len(patches)
     order = np.argsort(-usage)  # mask 0 = most used form (the rover starts in mask 0)
     masks = forms.numpy()[order].reshape(k, 11, 11)
-    return MaskResult(masks, history[-1], iteration, history, usage[order])
+    iterations = len(history) - 1  # one cost is logged per completed iteration
+    return MaskResult(masks, history[-1], iterations, history, usage[order])
 
 
 def make_windows(owner: np.ndarray, length: int) -> np.ndarray:

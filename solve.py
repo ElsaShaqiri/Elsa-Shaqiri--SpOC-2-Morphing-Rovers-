@@ -22,7 +22,7 @@ import numpy as np
 
 from rovers.controller import assemble
 from rovers.masks import fit_masks
-from rovers.official import Evaluator, ROOT, official_fitness, scenarios
+from rovers.official import ROOT, Evaluator, official_fitness, scenarios
 from rovers.refine import refine
 from rovers.terrain import sample_all
 
@@ -83,10 +83,11 @@ def main() -> None:
         "parameters": {k: v for k, v in vars(args).items() if k != "out"},
         "official_evaluations": evaluations,
         "per_scenario": {f"map{m + 1}-scenario{s + 1}": round(float(v), 4)
-                         for (m, s), v in zip(scenarios(), per_scenario)},
+                         for (m, s), v in zip(scenarios(), per_scenario, strict=True)},
         "timeline": timeline,
         # (seconds since start, official fitness) after each refinement simulation
-        "refine_trace": [(round(t - t0, 2), round(f, 4)) for t, f in zip(refined.timestamps, refined.history)],
+        "refine_trace": [(round(t - t0, 2), round(f, 4))
+                         for t, f in zip(refined.timestamps, refined.history, strict=True)],
     }
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2))
     print(f"\nFinal fitness {fitness:.4f}  (ESA example rover: 7.98; 1.0 = theoretical optimum)")

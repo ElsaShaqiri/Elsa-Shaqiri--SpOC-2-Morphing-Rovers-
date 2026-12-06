@@ -247,7 +247,7 @@ tests/test_fastsim.py       the batched simulator against the official code, sce
 tests/test_cmaes.py         stage 4: parameter encoding and the never-worse guarantee
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
-.github/workflows/tests.yml downloads ESA's files and runs the unit tests on every push (GitHub Actions)
+.github/workflows/tests.yml lints the code (ruff) and runs the unit tests on every push (GitHub Actions)
 results/                    solution.npy, summary.json, solution_cmaes.npy (+ summary), benchmark.md, figures;
                             cmaes_seeds/ holds the three 100-generation stage-4 runs
 ```

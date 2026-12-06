@@ -98,7 +98,7 @@ def refine(masks: np.ndarray, evaluator: Evaluator, switch_threshold: float | No
         best = int(np.argmin([s[0] for s in scored]))
         new_fitness, new_logs = scored[best]
         if verbose:
-            tried = ", ".join(f"eta={eta}: {s[0]:.4f}" for eta, s in zip(STEP_SIZES, scored))
+            tried = ", ".join(f"eta={eta}: {s[0]:.4f}" for eta, s in zip(STEP_SIZES, scored, strict=True))
             print(f"  refine iteration {iteration}: {tried}", flush=True)
         if new_fitness >= result.fitness - 1e-6:
             break

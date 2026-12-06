@@ -12,10 +12,10 @@ import importlib
 import os
 import sys
 import warnings
+from collections.abc import Iterable, Sequence
 from concurrent.futures import ProcessPoolExecutor
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
-from typing import Iterable, Sequence
 
 import numpy as np
 
@@ -24,7 +24,7 @@ DATA_DIR = ROOT / "data" / "spoc2" / "morphing"
 UDP_FILE = ROOT / "external" / "morphing_udp.py"
 
 
-@lru_cache(maxsize=None)
+@cache
 def load():
     """Import and return the official ``morphing_udp`` module (loads the maps once)."""
     if not UDP_FILE.exists():
@@ -174,7 +174,7 @@ class Evaluator:
     def close(self) -> None:
         self._pool.shutdown()
 
-    def __enter__(self) -> "Evaluator":
+    def __enter__(self) -> Evaluator:
         return self
 
     def __exit__(self, *exc) -> None:

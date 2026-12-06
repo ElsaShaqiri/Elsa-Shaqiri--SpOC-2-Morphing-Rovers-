@@ -79,7 +79,7 @@ def plot(runs: list[dict], path: Path) -> None:
     ax.axhline(start, color=muted, linewidth=1.2, linestyle=(0, (4, 3)))
     ax.text(0, start, f" stage 3 (start): {start:.4f}", color=ink2, fontsize=9, va="bottom")
 
-    for colour, r in zip(colours, runs):
+    for colour, r in zip(colours, runs, strict=False):  # more colours than runs
         g = [p[2] for p in r["trace"]] + [r["generations"]]
         f = [p[1] for p in r["trace"]] + [r["trace"][-1][1]]
         ax.step(g, f, where="post", color=colour, linewidth=2, label=f"seed {r['parameters']['seed']}")

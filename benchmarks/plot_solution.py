@@ -35,7 +35,7 @@ def main() -> None:
 
     mod.udp.plot(np.load(path))  # official plotting: forms figure, then trajectories figure
     figures = [plt.figure(n) for n in plt.get_fignums()]
-    for figure, name in zip(figures, ["forms", "trajectories"]):
+    for figure, name in zip(figures, ["forms", "trajectories"], strict=False):
         out = ROOT / "results" / f"{name}{figure_suffix(path)}.png"
         figure.savefig(out, dpi=110, bbox_inches="tight")
         print(f"Saved results/{out.name}")

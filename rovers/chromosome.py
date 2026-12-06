@@ -10,7 +10,7 @@ writing into it writes straight into the flat vector.
 """
 from __future__ import annotations
 
-from functools import lru_cache
+from functools import cache
 from math import prod
 
 import numpy as np
@@ -27,7 +27,7 @@ SIGMOID, HARDSIGMOID, TANH, HARDTANH, SOFTSIGN, SOFTPLUS, RELU = range(7)
 MAXPOOL, AVGPOOL = 0, 1
 
 
-@lru_cache(maxsize=None)
+@cache
 def layout() -> tuple[dict[str, tuple[int, tuple[int, ...]]], int]:
     """Map parameter name -> (start index, shape), and the offset of the hyper-parameters."""
     mod = load()
@@ -76,7 +76,7 @@ class Chromosome:
     def hyper(self) -> np.ndarray:
         return self.x[self._hyper_at:]
 
-    def clip_to_bounds(self) -> "Chromosome":
+    def clip_to_bounds(self) -> Chromosome:
         lower, upper = (np.asarray(b, dtype=float) for b in load().udp.get_bounds())
         np.clip(self.x, lower, upper, out=self.x)
         self.x[-N_HYPER:] = np.round(self.x[-N_HYPER:])

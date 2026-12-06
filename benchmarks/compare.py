@@ -109,7 +109,7 @@ def plot(traces: dict[str, list[tuple[float, float]]], example: float, path: Pat
     for name in ("random-search", "es-full", "es-masks", "ours"):
         if name not in traces:
             continue
-        t, f = zip(*traces[name])
+        t, f = zip(*traces[name], strict=True)
         ax.step(t, f, where="post", color=colours[name], linewidth=2, label=labels[name])
         ax.plot([t[-1]], [f[-1]], "o", color=colours[name], markersize=8, markeredgecolor=surface,
                 markeredgewidth=2)

@@ -76,7 +76,7 @@ def main() -> None:
 
     for name, x in rovers.items():
         steps = count_steps(x)
-        seconds = best_time(lambda: mod.udp.fitness(x), args.repeats)
+        seconds = best_time(lambda x=x: mod.udp.fitness(x), args.repeats)
         rows[name] = {"steps": steps, "official_1_process_s": round(seconds, 2),
                       "ms_per_step": round(1000 * seconds / steps, 2)}
         print(f"{name}: {steps} steps, official 1 process {seconds:.2f} s", flush=True)
@@ -86,7 +86,7 @@ def main() -> None:
         ev.fitness(rovers["ESA example rover"])  # warm-up: workers import torch and load the maps
         startup = time.perf_counter() - t0
         for name, x in rovers.items():
-            seconds = best_time(lambda: ev.fitness(x), args.repeats)
+            seconds = best_time(lambda x=x: ev.fitness(x), args.repeats)
             rows[name]["official_pool_s"] = round(seconds, 2)
             print(f"{name}: official {ev.workers} processes {seconds:.2f} s", flush=True)
         workers = ev.workers
@@ -97,7 +97,7 @@ def main() -> None:
         X = np.repeat(rovers[name][None], 64, axis=0)
         X[:, :N_MASK_PARAMS] += rng.normal(0, 0.3, (64, N_MASK_PARAMS))  # a CMA-ES-like population
         sim.fitness(X[:2])  # warm-up
-        seconds = best_time(lambda: sim.fitness(X), args.repeats)
+        seconds = best_time(lambda X=X: sim.fitness(X), args.repeats)
         rows[name]["fastsim_batch64_s"] = round(seconds, 2)
         rows[name]["fastsim_per_chromosome_s"] = round(seconds / 64, 3)
         print(f"{name}: fastsim 64 chromosomes {seconds:.2f} s", flush=True)
@@ -119,7 +119,10 @@ def main() -> None:
         "|---|---|---|---|---|",
     ]
     for name, r in rows.items():
-        fast = f"{r['fastsim_per_chromosome_s']:.3f} s" if "fastsim_per_chromosome_s" in r else "not exact (conv weights)"
+        if "fastsim_per_chromosome_s" in r:
+            fast = f"{r['fastsim_per_chromosome_s']:.3f} s"
+        else:
+            fast = "not exact (conv weights)"
         lines.append(f"| {name} | {r['steps']} | {r['official_1_process_s']:.1f} s ({r['ms_per_step']:.1f} ms/step) "
                      f"| {r['official_pool_s']:.2f} s | {fast} |")
     lines += ["", f"Best of {args.repeats} runs. Pool start-up (not included above): {startup:.1f} s. "

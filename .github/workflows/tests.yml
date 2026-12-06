@@ -1,4 +1,4 @@
-# Runs the unit tests on every push and pull request.
+# Lints the code and runs the unit tests on every push and pull request.
 # The tests compare our code with ESA's official simulator, so the job first downloads
 # ESA's files (scripts/fetch_challenge.py, pinned commit) and caches them.
 name: tests
@@ -12,6 +12,19 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Ruff (settings in pyproject.toml)
+        run: |
+          pip install "ruff==0.17.6"   # the version the code was checked with
+          ruff check .
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20

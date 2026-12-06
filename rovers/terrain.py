@@ -23,7 +23,6 @@ from .official import _init_worker, load, scenarios
 
 def segment_patches(map_id: int, scenario_id: int, spacing: float = 6.0) -> np.ndarray:
     """All 11x11 patches (flattened to 121) along one start->sample segment."""
-    import torch
 
     mod = load()
     start, goal = mod.SCENARIO_POSITIONS[map_id][scenario_id].double().view(2, 2)
