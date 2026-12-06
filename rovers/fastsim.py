@@ -138,7 +138,7 @@ class BatchSim:
 
     # ------------------------------------------------------------------ simulation
     @torch.no_grad()
-    def run(self, X, record: bool = False, offsets=None) -> dict:
+    def run(self, X, record: bool = False, offsets=None, legs=None, thresholds=None, delay: int = 4) -> dict:
         """Simulate chromosomes X [P, 19133] on all scenarios.
 
         ``offsets`` (radians, shape [P, 30] or anything that broadcasts to it) are added to the
@@ -146,6 +146,12 @@ class BatchSim:
         to the sample instead (stage 5). This only simulates the effect, for searching offsets
         quickly: the chromosome itself is unchanged until the offsets are wired into its network
         (``rovers.heading.wired_chromosome``), which then drives the same routes.
+
+        ``legs = (L0, D, B)`` does the same for routes of several legs (stage 7, ``rovers.legs``):
+        L0 [P, 30] and D [P, 30, J] in radians, B [P, 30, J] distance ratios. The offset at step t is
+        ``L0 + sum_j D_j * [d(t - delay) < B_j]``, d = distance left / starting distance, as the
+        wired network computes it. ``thresholds`` [P, 30] replace the network's morph decision by
+        "morph when the efficiency is below the scenario's threshold".
 
         Returns per-scenario 'fitness', 'd' and 'T' as arrays [P, 30], plus 'traj'
         [steps + 1, 30, P, 2] if ``record``.
@@ -156,6 +162,16 @@ class BatchSim:
         if offsets is not None:   # [S, P] in float32, as offset / pi like the angle input itself
             offsets = torch.as_tensor(np.broadcast_to(np.asarray(offsets, dtype=float), (P, S)).T / np.pi,
                                       dtype=torch.float32)
+        if legs is not None:    # [S, P] and [S, P, J], offsets as offset / pi (exact multiples of 2^-12)
+            L0, D, B = (np.asarray(v, dtype=float) for v in legs)
+            J = D.shape[-1]
+            L0 = torch.as_tensor(np.broadcast_to(L0, (P, S)).T / np.pi, dtype=torch.float32)
+            D = torch.as_tensor(np.broadcast_to(D, (P, S, J)).transpose(1, 0, 2) / np.pi, dtype=torch.float32)
+            B = torch.as_tensor(np.broadcast_to(B, (P, S, J)).transpose(1, 0, 2), dtype=torch.float32)
+            d_seen = []
+        if thresholds is not None:
+            thresholds = torch.as_tensor(np.broadcast_to(np.asarray(thresholds, dtype=float), (P, S)).T,
+                                         dtype=torch.float32)
         all_masks = masks.unsqueeze(0).expand(S, P, -1, -1)            # [S, P, 4, 121]
 
         map_id = self.map_id[:, None].expand(S, P)
@@ -224,11 +240,19 @@ class BatchSim:
                 # added in float32 after rounding the angle, exactly as the wired network adds its latch
                 # (adding in float64 and rounding once can differ in the last bit)
                 angle_input = angle_input + offsets
+            if legs is not None:
+                d_seen.append(dist_ratio.float())
+                offset = L0
+                if len(d_seen) > delay:
+                    offset = L0 + (D * (d_seen[-1 - delay][..., None] < B).float()).sum(-1)
+                angle_input = angle_input + offset
             state = torch.cat([torch.stack([mode_eff, (cooldown / mr.MODE_COOLDOWN).float(),
                                             angle_input, dist_ratio,
                                             (angle / np.pi / 2).float()], -1),
                                eye[mode]], dim=-1)
             mode_cmd, ang_cmd, new_latent = self._forward(net, rover_view, state, latent)
+            if thresholds is not None:
+                mode_cmd = thresholds - state[..., 0]
 
             cur_form = torch.gather(all_masks, 2, mode[..., None, None].expand(S, P, 1, all_masks.shape[-1]))
             vf = velocity(cur_form.squeeze(2), mview)

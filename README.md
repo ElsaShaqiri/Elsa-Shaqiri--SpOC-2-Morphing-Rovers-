@@ -120,6 +120,26 @@ small changes of the forms cost about 1.5-3%. A morph decision is a threshold te
 a form can move a morph by one step, and the forms of stage 4 already sit at a narrow local optimum for
 these routes. The routes, not the forms, are where the remaining gain is.
 
+### Stage 7: routes of several legs, a threshold per scenario - `legs.py`, `final.py legs`
+One angle per route is still a rigid curve. The network also sees **d**, the distance left as a fraction of
+the starting distance, so a route can change its angle on the way. In stage 7 the rover of scenario k
+starts with offset L0_k and adds D_kj once d drops below B_kj (up to 5 switch points, so 6 legs). Each
+scenario also gets its own morph threshold.
+
+- **Wiring.** Every per-scenario value (L0, D_j, B_j, threshold) is one more latch that reads the
+  scenario's identity from the same 30 step neurons as stage 5. A switch is a chain of three gate neurons
+  (weights are bounded by 100, so one gate is not sharp enough). Two neurons then add D_j when the gate is
+  on and cancel exactly when it is off, and one neuron sums the legs. All values are multiples of
+  2⁻¹² (π), so the sums are exact: the batched simulator and ESA's code agree bit for bit
+  (`tests/test_legs.py`). The gate chain switches 4 steps late, and the simulator models that. With 5
+  switch points the controller uses all 40 neurons of the recurrent layer.
+- **Search.** Same trick as stage 5: one batch of candidate rows serves all 30 scenarios, and each keeps
+  its best. Coordinate sweeps (the threshold, each leg's angle, each switch point) until they stop paying,
+  then a fine sweep and 6 x 192 random rows around the current parameters; 3 rounds.
+
+From the stage-6 solution: **1.8098 → 1.6396** (official; 14 min, 7 449 candidate rows). Per-scenario legs, switch points
+and thresholds: `results/solution_legs_summary.json`.
+
 ## 3. Why this algorithm and not another
 
 The full comparison is in **[docs/ADR-001-algorithm-choice.md](docs/ADR-001-algorithm-choice.md)**. In short:
@@ -169,6 +189,7 @@ Ablation of the pipeline:
 | + Stage 4, sep-CMA-ES on forms + threshold (30 min, 29 568 batched-simulator evaluations) | **2.031** |
 | + Stage 5, a heading offset per scenario (188 candidates each, 14 s search) | **1.810** |
 | + Stage 6, forms <-> offsets cycle (3 rounds x 150 CMA-ES generations, 36 min) | 1.810 (1.8098) |
+| + Stage 7, up to 6 legs per route + a morph threshold per scenario (14 min) | **1.640** |
 
 Stage 4 is slow next to stages 1-3 (30 minutes for a 1.5% gain) because stage 3 already ends close to a
 local optimum. Its threshold drifted above 1 (τ = 1.16). The efficiency never exceeds 1, so that means
@@ -247,6 +268,7 @@ python improve.py --minutes 30         # optional stage 4 -> results/solution_cm
 python improve.py --generations 100 --seed 2 --out results/cmaes_seeds/solution_seed2.npy   # seed check
 python final.py offsets                # stage 5 -> results/solution_offsets.npy (+ _summary.json)
 python final.py cycle                  # stage 6, ~35 min -> results/solution_cycle.npy (+ _summary.json)
+python final.py legs                   # stage 7 -> results/solution_legs.npy (+ _summary.json)
 python scripts/make_submission.py results/solution_offsets.npy   # JSON for optimize.esa.int (scored first)
 python benchmarks/plot_cmaes.py        # table + chart of the seed runs in results/cmaes_seeds/
 python -m unittest discover -s tests -v   # also runs on GitHub Actions (Linux + Windows) after every push
@@ -280,9 +302,11 @@ rovers/fastsim.py           batched simulator: many chromosomes x 30 scenarios i
 rovers/cmaes.py             stages 4 and 6: separable CMA-ES on the forms + morph threshold (elitist)
 rovers/heading.py           stage 5 controller: a heading offset per scenario, latched in the recurrent layer
                             (idea: team ML Actonauts; construction and code: ours)
+rovers/legs.py              stage 7: up to 6 legs per route + a morph threshold per scenario, wired into
+                            the network (gate chains, exact sums); batched per-scenario route search
 improve.py                  runs stage 4 from a saved solution and verifies the result officially
-final.py                    runs stage 5 (offset scan) and stage 6 (forms <-> offsets cycle) from a saved
-                            solution and verifies the result officially
+final.py                    runs stage 5 (offset scan), stage 6 (forms <-> offsets cycle) and stage 7
+                            (legs) from a saved solution and verifies the result officially
 scripts/make_submission.py  checks a solution (bounds, official score) and writes the optimize.esa.int JSON
 benchmarks/compare.py       random search, (1+1)-ES on full vector and on masks, convergence chart
 benchmarks/plot_solution.py ESA's plots for a solution
@@ -294,12 +318,13 @@ tests/test_stage2.py        stage 2: k-means++ seeding, and Lloyd's cost never i
 tests/test_heading.py       stage 5: every scenario's offset is stored exactly and held for the whole run
 tests/test_fastsim.py       the batched simulator against the official code, scenario by scenario
 tests/test_cmaes.py         stages 4 and 6: parameter encoding, never worse, stage-5 network kept intact
+tests/test_legs.py          stage 7: stored exactly; wired network == simulated legs == official, bit for bit
 tests/test_submission.py    the submission file: ESA's format, numbers read back bit for bit, bad vectors rejected
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
 .github/workflows/tests.yml lints the code (ruff) and runs the unit tests on Linux and Windows on every push
-results/                    solution.npy, summary.json, solution_cmaes.npy, solution_offsets.npy and
-                            solution_cycle.npy (+ summaries), benchmark.md, figures;
+results/                    solution.npy, summary.json, solution_cmaes.npy, solution_offsets.npy,
+                            solution_cycle.npy and solution_legs.npy (+ summaries), benchmark.md, figures;
                             cmaes_seeds/ holds the three 100-generation stage-4 runs
 ```
 
