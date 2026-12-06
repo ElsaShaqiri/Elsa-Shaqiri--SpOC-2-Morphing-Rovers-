@@ -64,6 +64,7 @@ class TestHeadingOffsets(unittest.TestCase):
         np.testing.assert_array_equal(self.sim.run(self.straight[None], offsets=np.zeros(30))["fitness"], plain)
 
     def test_simulated_offsets_drive_exactly_like_the_wired_network(self):
+        # exact on every platform only because both round the angle to float32 before adding the offset
         simulated = self.sim.run(self.straight[None], offsets=self.offsets[None])["fitness"][0]
         np.testing.assert_array_equal(simulated, self.sim.run(self.wired[None])["fitness"][0])
         self.assertFalse(np.array_equal(simulated, self.sim.run(self.straight[None])["fitness"][0]))

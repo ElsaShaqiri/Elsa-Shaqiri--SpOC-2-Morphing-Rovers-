@@ -153,8 +153,9 @@ class BatchSim:
         X = np.atleast_2d(X)
         net, masks = self._decode(X)
         P, S = X.shape[0], self.n_scen
-        if offsets is not None:   # [S, P], as offset / pi like the angle input itself
-            offsets = torch.as_tensor(np.broadcast_to(np.asarray(offsets, dtype=float), (P, S)).T / np.pi)
+        if offsets is not None:   # [S, P] in float32, as offset / pi like the angle input itself
+            offsets = torch.as_tensor(np.broadcast_to(np.asarray(offsets, dtype=float), (P, S)).T / np.pi,
+                                      dtype=torch.float32)
         all_masks = masks.unsqueeze(0).expand(S, P, -1, -1)            # [S, P, 4, 121]
 
         map_id = self.map_id[:, None].expand(S, P)
@@ -218,9 +219,13 @@ class BatchSim:
             angle_to_sample = torch.atan2(dvec[..., 1].double(), dvec[..., 0].double())
             dist_ratio = dvec.norm(dim=-1) / orig_dist
             adiff = torch.remainder(angle_to_sample - angle + np.pi, 2 * np.pi) - np.pi
-            angle_input = adiff / np.pi if offsets is None else adiff / np.pi + offsets
+            angle_input = (adiff / np.pi).float()
+            if offsets is not None:
+                # added in float32 after rounding the angle, exactly as the wired network adds its latch
+                # (adding in float64 and rounding once can differ in the last bit)
+                angle_input = angle_input + offsets
             state = torch.cat([torch.stack([mode_eff, (cooldown / mr.MODE_COOLDOWN).float(),
-                                            angle_input.float(), dist_ratio,
+                                            angle_input, dist_ratio,
                                             (angle / np.pi / 2).float()], -1),
                                eye[mode]], dim=-1)
             mode_cmd, ang_cmd, new_latent = self._forward(net, rover_view, state, latent)
