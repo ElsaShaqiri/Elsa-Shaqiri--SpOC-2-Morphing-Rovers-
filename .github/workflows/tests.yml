@@ -60,4 +60,11 @@ jobs:
         run: python scripts/fetch_challenge.py
 
       - name: Run the tests
-        run: python -m unittest discover -s tests -v
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -v 2>&1 | tee test-output.txt || {
+            # Job logs need a GitHub login; annotations are public, so put the failures there too.
+            grep -A 30 -E "^(FAIL|ERROR):" test-output.txt | head -c 6000 | python -c "import sys; t = sys.stdin.read().replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'); print('::error title=Failing tests::' + t)"
+            exit 1
+          }
