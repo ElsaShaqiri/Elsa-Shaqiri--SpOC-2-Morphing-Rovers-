@@ -328,6 +328,7 @@ improve.py                  runs stage 4 from a saved solution and verifies the 
 final.py                    runs stage 5 (offset scan), stage 6 (forms <-> offsets cycle) and stage 7
                             (legs) from a saved solution and verifies the result officially
 scripts/make_submission.py  checks a solution (bounds, official score) and writes the optimize.esa.int JSON
+scripts/export_viz.py       records every step of every scenario with ESA's udp.pretty -> docs/3d/data.json
 benchmarks/compare.py       random search, (1+1)-ES on full vector and on masks, convergence chart
 benchmarks/plot_solution.py ESA's plots for a solution
 benchmarks/compare_solutions.py  two solutions, scenario by scenario, with the official simulator
@@ -340,6 +341,7 @@ tests/test_fastsim.py       the batched simulator against the official code, sce
 tests/test_cmaes.py         stages 4 and 6: parameter encoding, never worse, stage-5 network kept intact
 tests/test_legs.py          stage 7: stored exactly; wired network == simulated legs == official, bit for bit
 tests/test_submission.py    the submission file: ESA's format, numbers read back bit for bit, bad vectors rejected
+tests/test_viz_data.py      the 3D viewer's data: complete, at most 11 px per step, scores add up
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
 docs/ADR-003-...md          stages 5-7: curved routes and per-scenario thresholds wired into the network
