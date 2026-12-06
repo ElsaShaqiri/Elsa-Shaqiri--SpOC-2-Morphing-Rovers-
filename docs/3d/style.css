@@ -1,0 +1,49 @@
+/* 3D viewer: dark, translucent cards over the scene, in the colours of a Martian dusk. */
+:root {
+  --bg: rgba(18, 10, 8, 0.78);
+  --line: rgba(255, 190, 150, 0.18);
+  --text: #f3e6dc;
+  --muted: #c4a898;
+  --accent: #ff8a4c;
+  --ok: #7fd18b;
+  --bad: #ff6b6b;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #050308; }
+.card {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+
+/* panel */
+#panel { position: fixed; top: 12px; left: 12px; width: 290px; padding: 10px 12px; max-height: calc(100% - 84px); overflow-y: auto; }
+h1 { font-size: 15px; margin: 0 0 2px; letter-spacing: .04em; }
+h1 span { color: var(--accent); }
+.sub { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 9px 0 5px; font-weight: 600; }
+.seg { display: flex; gap: 6px; }
+.seg button { flex: 1; }
+button, select {
+  font: inherit; color: var(--text); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; cursor: pointer;
+}
+button:hover, select:hover { border-color: rgba(255, 190, 150, 0.45); }
+button.on { background: rgba(255, 138, 76, 0.22); border-color: var(--accent); }
+button small { display: block; color: var(--muted); font-size: 11px; }
+select { width: 100%; }
+select option { background: #20120c; }
+.row { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
+.row b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.note { color: var(--muted); font-size: 11px; margin-top: 10px; }
+.note a { color: var(--accent); }
+
+#loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
+#loading div { padding: 14px 18px; }
+#loading.hidden { display: none; }
+
+/* small screens */
+@media (max-width: 760px) {
+  #panel { width: auto; right: 12px; max-height: 45%; }
+}

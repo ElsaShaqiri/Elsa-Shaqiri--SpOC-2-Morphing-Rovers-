@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morphing Rovers on Mars · 3D viewer</title>
+<meta name="description" content="The rover of our ESA SpOC-2 solution driving its real simulated routes over Mars height maps, in 3D.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<aside id="panel" class="card">
+  <h1>MORPHING ROVERS <span>ON MARS</span></h1>
+  <div class="sub">ESA SpOC-2 · every step recorded with ESA's own simulator</div>
+
+  <h2>Solution</h2>
+  <div class="seg" id="solutions"></div>
+
+  <h2>Landing site</h2>
+  <div class="seg">
+    <button id="prev" title="Previous site (←)">◀</button>
+    <select id="scenario" style="flex: 5"></select>
+    <button id="next" title="Next site (→)">▶</button>
+  </div>
+
+  <h2>This route</h2>
+  <div class="row"><span>Outcome</span><b id="tOutcome">–</b></div>
+  <div class="row"><span>Scenario score (lower is better)</span><b id="tScore">–</b></div>
+
+  <div class="note">
+    <a href="https://github.com/ElsaShaqiri/Elsa-Shaqiri--SpOC-2-Morphing-Rovers-">Code and report</a>
+  </div>
+</aside>
+
+<div id="loading"><div class="card" id="loadingText">Loading…</div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
