@@ -1,7 +1,10 @@
 // 3D viewer for the ESA SpOC-2 Morphing Rovers solution: the rover drives its real routes over Mars.
 // The routes in data.json were recorded step by step with ESA's own simulator (scripts/export_viz.py);
 // the height maps are loaded at run time from ESA's repository, so nothing of ESA's is copied here.
+import { setCam } from './cameras.js';
 import { data, run, state } from './data.js';
+import { camera, controls, renderer, scene } from './scene.js';
+import { buildTerrain, heightAt, loadHeights, terrain, toMap } from './terrain.js';
 import { $, setText, showLoading } from './util.js';
 
 showLoading('');   // data.json is in
@@ -29,18 +32,47 @@ function outcome(r) {
 }
 
 // ---------------------------------------------------------------- selecting a site or a solution
-function selectSite(k) {
+let loadToken = 0;
+async function selectSite(k) {
   state.site = (k + data.scenarios.length) % data.scenarios.length;
+  const sc = data.scenarios[state.site], token = ++loadToken;
   $('scenario').value = state.site;
   [...solutionsBox.children].forEach((b, i) => b.classList.toggle('on', i === state.sol));
   history.replaceState(null, '', `#site=${state.site + 1}&sol=${state.sol + 1}`);
+  if (terrain?.map !== sc.map) {
+    showLoading(`Loading Mars height map ${sc.map + 1} from ESA's repository…`);
+    try {
+      const T = await loadHeights(sc.map);
+      if (token !== loadToken) return;   // another site was picked meanwhile
+      buildTerrain(T);
+    } catch (err) {
+      showLoading(`Could not load the height map from ESA's repository.<br><small>${err.message}</small>`);
+      return;
+    }
+    showLoading('');
+  }
   const r = run();
   const [text, color] = outcome(r);
   setText('tOutcome', text); $('tOutcome').style.color = color;
   setText('tScore', r.fitness.toFixed(4));
+  setCam('top');
 }
 $('scenario').onchange = (e) => selectSite(parseInt(e.target.value, 10));
 $('prev').onclick = () => selectSite(state.site - 1);
 $('next').onclick = () => selectSite(state.site + 1);
 
+// ---------------------------------------------------------------- animation
+function frame() {
+  controls.update();
+  if (terrain) {   // keep the camera above the ground
+    const [mx, my] = toMap(camera.position);
+    camera.position.y = Math.max(camera.position.y, heightAt(mx, my) + 4);
+  }
+  // thinner haze when the camera is far out (top view of a long route), so the terrain stays visible
+  scene.fog.density = 0.00022 * Math.min(1, 1400 / camera.position.distanceTo(controls.target));
+  renderer.clear();
+  renderer.render(scene, camera);
+}
+
+renderer.setAnimationLoop(frame);
 selectSite(state.site);

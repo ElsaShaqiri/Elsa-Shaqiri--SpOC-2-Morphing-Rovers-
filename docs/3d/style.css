@@ -12,6 +12,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #050308; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .card {
   background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
@@ -38,6 +39,7 @@ select option { background: #20120c; }
 .row b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .note { color: var(--muted); font-size: 11px; margin-top: 10px; }
 .note a { color: var(--accent); }
+.hint { color: var(--muted); font-size: 11px; margin-top: 6px; }
 
 #loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 #loading div { padding: 14px 18px; }

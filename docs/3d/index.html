@@ -5,9 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Morphing Rovers on Mars · 3D viewer</title>
 <meta name="description" content="The rover of our ESA SpOC-2 solution driving its real simulated routes over Mars height maps, in 3D.">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<canvas id="scene"></canvas>
 
 <aside id="panel" class="card">
   <h1>MORPHING ROVERS <span>ON MARS</span></h1>
@@ -28,8 +37,11 @@
   <div class="row"><span>Scenario score (lower is better)</span><b id="tScore">–</b></div>
 
   <div class="note">
+    Terrain: ESA's Mars-like height maps (derived from NASA MOLA), loaded from ESA's repository.
+    Relief exaggerated.
     <a href="https://github.com/ElsaShaqiri/Elsa-Shaqiri--SpOC-2-Morphing-Rovers-">Code and report</a>
   </div>
+  <div class="hint">Drag to turn · scroll to zoom</div>
 </aside>
 
 <div id="loading"><div class="card" id="loadingText">Loading…</div></div>
