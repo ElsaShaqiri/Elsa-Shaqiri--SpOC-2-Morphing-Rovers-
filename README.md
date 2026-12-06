@@ -236,6 +236,8 @@ rovers/fastsim.py           batched simulator: many chromosomes x 30 scenarios i
                             scores as the official code for our conv-free controllers; 64 chromosomes
                             in about 3.5 s, as long as one takes with the 11-process official evaluator
 rovers/cmaes.py             stage 4: separable CMA-ES on the forms + morph threshold (elitist)
+rovers/heading.py           stage 5 controller: a heading offset per scenario, latched in the recurrent layer
+                            (idea: team ML Actonauts; construction and code: ours)
 improve.py                  runs stage 4 from a saved solution and verifies the result officially
 benchmarks/compare.py       random search, (1+1)-ES on full vector and on masks, convergence chart
 benchmarks/plot_solution.py ESA's plots for a solution
@@ -244,6 +246,7 @@ benchmarks/timing.py        time per evaluation: official (1 process, pool) and 
 benchmarks/plot_cmaes.py    stage 4 with several seeds: table and convergence chart
 tests/test_rovers.py        checks against the official code (velocity, network, bounds, clustering)
 tests/test_stage2.py        stage 2: k-means++ seeding, and Lloyd's cost never increases (convergence)
+tests/test_heading.py       stage 5: every scenario's offset is stored exactly and held for the whole run
 tests/test_fastsim.py       the batched simulator against the official code, scenario by scenario
 tests/test_cmaes.py         stage 4: parameter encoding and the never-worse guarantee
 docs/ADR-001-...md          the algorithm decision record
