@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { followRover, setCam } from './cameras.js';
 import { data, run, state } from './data.js';
 import { drawForms, showForm } from './forms.js';
+import { updateHologram } from './hologram.js';
 import { buildMarkers, spinCrystal } from './markers.js';
 import { updateMoons } from './moons.js';
 import { buildRoutes, showDriven, showGhosts } from './routes.js';
@@ -96,6 +97,7 @@ function frame() {
     }
     const p = pose(r, state.t);
     placeRover(p, dt, snap);
+    updateHologram(p, dt, seconds, snap);
     showForm(p.form);
     showDriven(state.t);
     updateTelemetry(p);

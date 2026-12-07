@@ -12,7 +12,7 @@ for (let k = 0; k < 4; k++) {
   forms.appendChild(fig);
 }
 
-function maskRange() {   // one colour scale for all four masks of the solution
+export function maskRange() {   // one colour scale for all four masks of the solution
   const all = data.solutions[state.sol].forms.flat();
   return [Math.min(...all), Math.max(...all)];
 }
