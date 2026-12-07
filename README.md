@@ -80,7 +80,7 @@ never worse than stage 2.
 
 Finally the vector is verified with ESA's unmodified `udp.fitness(x)`.
 
-### Stage 4 (optional): separable CMA-ES - `fastsim.py`, `cmaes.py`, `improve.py`
+### Stage 4: separable CMA-ES - `fastsim.py`, `cmaes.py`, `improve.py`
 Stages 2-3 fit the forms with a *model* of the cooldown. Stage 4 searches the 485 numbers that are left
 (484 mask values + the morph threshold τ) directly against the simulator, starting from the stage-3
 solution:
@@ -302,17 +302,19 @@ about 65x faster than the pool and more than 200x faster than one process.
 ## 5. How to run
 
 ```bash
-git clone <this repository> && cd morphing-rovers
+git clone https://github.com/ElsaShaqiri/Elsa-Shaqiri--SpOC-2-Morphing-Rovers-.git
+cd Elsa-Shaqiri--SpOC-2-Morphing-Rovers-
 python -m venv .venv && .venv/Scripts/activate        # Windows (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
 pip install -e .                       # optional: makes "import rovers" work from any folder
 python scripts/fetch_challenge.py      # downloads ESA's evaluation code + maps (pinned commit)
 python solve.py                        # ~2 min -> results/solution.npy, results/summary.json
-python improve.py --minutes 30         # optional stage 4 -> results/solution_cmaes.npy (+ _summary.json)
-python improve.py --generations 100 --seed 2 --out results/cmaes_seeds/solution_seed2.npy   # seed check
+python improve.py --minutes 30         # stage 4, 30 min -> results/solution_cmaes.npy (+ _summary.json)
+python improve.py --generations 100 --seed 2 --out results/cmaes_seeds/solution_seed2.npy   # optional seed check
 python final.py offsets                # stage 5 -> results/solution_offsets.npy (+ _summary.json)
 python final.py cycle                  # stage 6, ~35 min -> results/solution_cycle.npy (+ _summary.json)
-python final.py legs                   # stage 7 -> results/solution_legs.npy (+ _summary.json)
+python final.py legs                   # stage 7, ~14 min -> results/solution_legs.npy (+ _summary.json)
+cp results/solution_legs.npy results/solution_final.npy   # the final solution, 1.6396
 python scripts/make_submission.py results/solution_final.npy --name final --out results/submission_final.json
 python benchmarks/plot_cmaes.py        # table + chart of the seed runs in results/cmaes_seeds/
 python -m unittest discover -s tests -v   # also runs on GitHub Actions (Linux + Windows) after every push
