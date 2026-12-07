@@ -445,6 +445,7 @@ tests/test_cmaes.py         stages 4 and 6: parameter encoding, never worse, sta
 tests/test_legs.py          stage 7: stored exactly; wired network == simulated legs == official, bit for bit
 tests/test_submission.py    the submission file: ESA's format, numbers read back bit for bit, bad vectors rejected
 tests/test_viz_data.py      the 3D viewer's data: complete, at most 11 px per step, scores add up
+docs/README.md              index of the documents below, with a suggested reading order
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
 docs/ADR-003-...md          stages 5-7: curved routes and per-scenario thresholds wired into the network
