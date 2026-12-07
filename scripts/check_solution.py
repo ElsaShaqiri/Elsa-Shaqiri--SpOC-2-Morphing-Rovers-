@@ -30,7 +30,7 @@ from scripts.make_submission import check_vector  # noqa: E402
 
 
 def scenario_table(x: np.ndarray) -> list[tuple[int, int, float, float]]:
-    """(map, scenario, score, final distance d/d0) for each of the 30 scenarios."""
+    """(map, scenario, score, final distance d/d0) for each of the 30 scenarios (0-based ids, as in ESA's code)."""
     mod = load()
     rows = []
     for map_id, scenario_id in scenarios():
@@ -40,13 +40,15 @@ def scenario_table(x: np.ndarray) -> list[tuple[int, int, float, float]]:
 
 
 def report(rows: list[tuple[int, int, float, float]], worst: int = 5) -> list[str]:
+    """Readable summary. Maps and scenarios are numbered from 1, as in the README and results/."""
     missed = [r for r in rows if r[3] > 0]
     lines = [f"Samples reached: {len(rows) - len(missed)} / {len(rows)}"]
     for map_id, scenario_id, score, distance in missed:
-        lines.append(f"  missed: map {map_id} scenario {scenario_id}, d/d0 = {distance:.3f}, score {score:.3f}")
+        lines.append(f"  missed: map {map_id + 1}, scenario {scenario_id + 1}: d/d0 = {distance:.3f}, "
+                     f"score {score:.3f}")
     lines.append(f"Worst {worst} scenarios:")
     for map_id, scenario_id, score, _ in sorted(rows, key=lambda r: -r[2])[:worst]:
-        lines.append(f"  map {map_id} scenario {scenario_id}: {score:.4f}")
+        lines.append(f"  map {map_id + 1}, scenario {scenario_id + 1}: {score:.4f}")
     return lines
 
 

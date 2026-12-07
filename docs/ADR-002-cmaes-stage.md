@@ -1,4 +1,4 @@
-# ADR-002: Optional stage 4, separable CMA-ES with a batched simulator
+# ADR-002: Stage 4, separable CMA-ES with a batched simulator
 
 **Status:** Accepted; extended by [ADR-003](ADR-003-curved-routes.md) (stages 5-7, final result 1.6396)
 **Date:** 2026-11-29
@@ -27,7 +27,7 @@ Measured on our two solutions with `benchmarks/timing.py` (updated 2026-12-04, s
 
 ## Decision
 
-Add an **optional stage 4** after stage 3: separable CMA-ES (`cma` package, `CMA_diagonal`) on the
+Add a **stage 4** after stage 3 (optional when this was decided; part of the pipeline since ADR-003): separable CMA-ES (`cma` package, `CMA_diagonal`) on the
 485 numbers left free by stage 1, the 484 mask values plus the morph threshold τ. Each candidate is
 turned into a full chromosome with the stage-1 controller (`assemble(masks, switch_threshold=τ)`), so the
 search never touches the 18 642 network weights.

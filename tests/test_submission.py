@@ -66,12 +66,12 @@ class TestCheckReport(unittest.TestCase):
         lines = cs.report(self.rows, worst=2)
         self.assertEqual(lines[0], "Samples reached: 3 / 4")
         self.assertEqual(sum("missed:" in line for line in lines), 1)
-        self.assertIn("map 1 scenario 0, d/d0 = 0.130", lines[1])
+        self.assertIn("map 2, scenario 1: d/d0 = 0.130", lines[1])   # numbered from 1, as in the README
 
     def test_lists_the_worst_scenarios_first(self):
         lines = cs.report(self.rows, worst=2)
         worst = lines[lines.index("Worst 2 scenarios:") + 1:]
-        self.assertEqual(worst, ["  map 3 scenario 1: 2.7000", "  map 1 scenario 0: 1.8000"])
+        self.assertEqual(worst, ["  map 4, scenario 2: 2.7000", "  map 2, scenario 1: 1.8000"])
 
 
 if __name__ == "__main__":
