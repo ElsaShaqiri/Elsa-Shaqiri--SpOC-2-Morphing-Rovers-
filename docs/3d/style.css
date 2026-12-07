@@ -39,6 +39,11 @@ select option { background: #20120c; }
 .row b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; margin: 3px 0 6px; }
 .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff6b4a, #ffd36b, #7fd18b); transition: width .08s linear; }
+#forms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 6px; }
+#forms figure { margin: 0; text-align: center; color: var(--muted); font-size: 11px; }
+#forms canvas { width: 100%; aspect-ratio: 1; border-radius: 6px; border: 2px solid transparent; image-rendering: pixelated; display: block; }
+#forms figure.on canvas { border-color: currentColor; }
+#forms figure.on { color: var(--text); font-weight: 600; }
 label.check { display: flex; gap: 6px; align-items: center; color: var(--muted); margin-top: 4px; cursor: pointer; }
 .legend { display: flex; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 11px; margin-top: 4px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
