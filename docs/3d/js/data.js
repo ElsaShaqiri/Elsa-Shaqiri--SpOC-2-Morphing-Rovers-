@@ -26,8 +26,9 @@ function defaultSite() {   // the site where the final solution gains most over 
 export const state = {
   sol: data.solutions.length - 1,   // the solution shown (the final one first)
   site: defaultSite(),              // one of the 30 scenarios
-  cam: 'top',
   ghost: true,                      // also draw the other solution's route
+  t: 0, playing: true, speed: 12,   // playback: the step (fractional), on or off, steps per second
+  cam: 'follow',
 };
 const hash = new URLSearchParams(location.hash.slice(1));   // #site=14&sol=2 (counted from 1)
 if (hash.has('site')) state.site = clamp(parseInt(hash.get('site'), 10) - 1 || 0, 0, data.scenarios.length - 1);

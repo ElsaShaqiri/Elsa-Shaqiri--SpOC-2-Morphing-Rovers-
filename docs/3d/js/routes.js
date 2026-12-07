@@ -72,3 +72,7 @@ export function setRouteWidth(w) {
 export function showGhosts(on) {
   ghosts.forEach((g) => { g.visible = on; });
 }
+
+export function showDriven(t) {   // the coloured ribbon ends where the rover is
+  traveled.geometry.setDrawRange(0, Math.floor(t * traveled.userData.sub) * 6);
+}

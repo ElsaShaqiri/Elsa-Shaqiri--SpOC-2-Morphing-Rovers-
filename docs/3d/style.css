@@ -44,6 +44,11 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
 .note a { color: var(--accent); }
 .hint { color: var(--muted); font-size: 11px; margin-top: 6px; }
 
+/* timeline */
+#timeline { position: fixed; left: 314px; right: 12px; bottom: 12px; padding: 8px 12px; display: flex; gap: 10px; align-items: center; }
+#timeline input[type=range] { flex: 1; accent-color: var(--accent); }
+#stepLabel { min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+
 #loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 #loading div { padding: 14px 18px; }
 #loading.hidden { display: none; }
@@ -51,4 +56,5 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
 /* small screens */
 @media (max-width: 760px) {
   #panel { width: auto; right: 12px; max-height: 45%; }
+  #timeline { left: 12px; }
 }

@@ -8,7 +8,7 @@ import { heightAt, toWorld } from './terrain.js';
 const markers = new THREE.Group();
 scene.add(markers);
 
-function towardsGoal(sc) {   // unit vector from the landing site to the sample (map coordinates)
+export function towardsGoal(sc) {   // unit vector from the landing site to the sample (map coordinates)
   const dx = sc.goal[0] - sc.start[0], dy = sc.goal[1] - sc.start[1], L = Math.hypot(dx, dy) || 1;
   return [dx / L, dy / L];
 }

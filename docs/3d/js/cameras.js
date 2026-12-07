@@ -1,9 +1,14 @@
 // Camera views: the whole route from above (top), free orbit, behind the rover (follow) and the Martian sky.
+import * as THREE from 'three';
 import { data, run, state } from './data.js';
+import { towardsGoal } from './markers.js';
+import { pose, rover } from './rover.js';
 import { setRouteWidth } from './routes.js';
 import { camera, controls } from './scene.js';
 import { terrain, toWorld } from './terrain.js';
 import { $ } from './util.js';
+
+const prevRover = new THREE.Vector3(), tmp = new THREE.Vector3();
 
 function viewFromAbove() {   // the whole route and the sample, centred in the part of the screen the panel leaves free
   const r = run(), sc = data.scenarios[state.site];
@@ -18,8 +23,31 @@ function viewFromAbove() {   // the whole route and the sample, centred in the p
   setRouteWidth(Math.max(5, span / 110));   // wider ribbons, so they stay visible from far above
 }
 
+function viewFromBehind() {   // behind the rover, looking along its heading (towards the sample before it starts)
+  setRouteWidth(5);
+  const p = pose(run(), state.t), at = toWorld(p.x, p.y, 8);
+  const th = THREE.MathUtils.degToRad(p.heading);
+  const [ux, uy] = state.t < 1 ? towardsGoal(data.scenarios[state.site]) : [Math.cos(th), Math.sin(th)];
+  controls.target.copy(at);
+  camera.position.set(at.x - ux * 125, at.y + 55, at.z + uy * 125);
+}
+
 export function setCam(mode) {
   state.cam = mode;
+  [...$('cams').children].forEach((b) => b.classList.toggle('on', b.dataset.cam === mode));
   if (!terrain) return;
   if (mode === 'top') viewFromAbove();
+  if (mode === 'follow') viewFromBehind();
+  const p = pose(run(), state.t);
+  toWorld(p.x, p.y, 0, rover.position);   // so the follow camera does not jump on the next frame
+  prevRover.copy(rover.position);
+}
+
+export function followRover() {   // the follow camera moves with the rover; the others stay put
+  if (state.cam === 'follow') {
+    tmp.subVectors(rover.position, prevRover);
+    camera.position.add(tmp);
+    controls.target.add(tmp);
+  }
+  prevRover.copy(rover.position);
 }

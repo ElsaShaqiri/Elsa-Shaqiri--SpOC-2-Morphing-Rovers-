@@ -2,11 +2,12 @@
 // The routes in data.json were recorded step by step with ESA's own simulator (scripts/export_viz.py);
 // the height maps are loaded at run time from ESA's repository, so nothing of ESA's is copied here.
 import * as THREE from 'three';
-import { setCam } from './cameras.js';
+import { followRover, setCam } from './cameras.js';
 import { data, run, state } from './data.js';
 import { buildMarkers, spinCrystal } from './markers.js';
 import { updateMoons } from './moons.js';
-import { buildRoutes, showGhosts } from './routes.js';
+import { buildRoutes, showDriven, showGhosts } from './routes.js';
+import { placeRover, pose } from './rover.js';
 import { camera, controls, renderer, scene } from './scene.js';
 import { sky, updateSky } from './sky.js';
 import { buildTerrain, heightAt, loadHeights, terrain, toMap } from './terrain.js';
@@ -38,6 +39,7 @@ function outcome(r) {
 
 // ---------------------------------------------------------------- selecting a site or a solution
 let loadToken = 0;
+let ready = false, snap = true;   // a site is on screen; place the rover without easing on the next frame
 async function selectSite(k) {
   state.site = (k + data.scenarios.length) % data.scenarios.length;
   const sc = data.scenarios[state.site], token = ++loadToken;
@@ -45,6 +47,7 @@ async function selectSite(k) {
   [...solutionsBox.children].forEach((b, i) => b.classList.toggle('on', i === state.sol));
   history.replaceState(null, '', `#site=${state.site + 1}&sol=${state.sol + 1}`);
   if (terrain?.map !== sc.map) {
+    ready = false;
     showLoading(`Loading Mars height map ${sc.map + 1} from ESA's repository…`);
     try {
       const T = await loadHeights(sc.map);
@@ -59,10 +62,13 @@ async function selectSite(k) {
   buildMarkers(sc);
   buildRoutes();
   const r = run();
+  $('scrub').max = r.x.length - 1;
   const [text, color] = outcome(r);
   setText('tOutcome', text); $('tOutcome').style.color = color;
   setText('tScore', r.fitness.toFixed(4));
-  setCam('top');
+  state.t = 0; snap = true; ready = true;
+  setPlaying(true);
+  setCam(state.cam === 'orbit' ? 'follow' : state.cam);   // the free view goes back to follow, the others stay
 }
 $('scenario').onchange = (e) => selectSite(parseInt(e.target.value, 10));
 $('prev').onclick = () => selectSite(state.site - 1);
@@ -75,8 +81,24 @@ $('ghost').onchange = (e) => {
 // ---------------------------------------------------------------- animation
 const clock = new THREE.Clock();
 function frame() {
-  const seconds = clock.getElapsedTime();
+  const dt = Math.min(clock.getDelta(), 0.1), seconds = clock.elapsedTime;
   spinCrystal(seconds);
+  if (ready) {
+    const r = run(), last = r.x.length - 1;
+    if (state.playing) {
+      state.t = Math.min(state.t + dt * state.speed, last);
+      if (state.t >= last) {
+        setPlaying(false);
+      }
+    }
+    const p = pose(r, state.t);
+    placeRover(p, dt, snap);
+    showDriven(state.t);
+    setText('stepLabel', `step ${p.k} / ${last}`);
+    if (state.playing) $('scrub').value = state.t;
+    snap = false;
+    followRover();
+  }
   controls.update();
   if (terrain) {   // keep the camera above the ground
     const [mx, my] = toMap(camera.position);
@@ -91,6 +113,21 @@ function frame() {
   renderer.clearDepth();
   renderer.render(scene, camera);
 }
+
+// ---------------------------------------------------------------- playback and camera controls
+function setPlaying(on) {
+  state.playing = on;
+  $('play').textContent = on ? '❚❚' : '▶';
+  if (on) {
+    if (state.t >= run().x.length - 1) { state.t = 0; snap = true; }   // at the end: play again from the start
+  }
+}
+$('play').onclick = () => setPlaying(!state.playing);
+$('restart').onclick = () => { state.t = 0; snap = true; setPlaying(true); };
+$('scrub').oninput = (e) => { state.t = parseFloat(e.target.value); setPlaying(false); };
+$('speed').onchange = (e) => { state.speed = parseFloat(e.target.value); };
+[...$('cams').children].forEach((b) => { b.onclick = () => setCam(b.dataset.cam); });
+controls.addEventListener('start', () => { if (state.cam === 'top') setCam('orbit'); });   // dragging frees the top view
 
 renderer.setAnimationLoop(frame);
 selectSite(state.site);

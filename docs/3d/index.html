@@ -40,11 +40,29 @@
 
   <div class="note">
     Terrain: ESA's Mars-like height maps (derived from NASA MOLA), loaded from ESA's repository.
-    Relief exaggerated.
+    Relief exaggerated, rover drawn about 2× its size.
     <a href="https://github.com/ElsaShaqiri/Elsa-Shaqiri--SpOC-2-Morphing-Rovers-">Code and report</a>
   </div>
   <div class="hint">Drag to turn · scroll to zoom</div>
 </aside>
+
+<div id="timeline" class="card">
+  <button id="play" title="Play / pause">❚❚</button>
+  <button id="restart" title="Back to the landing site">⟲</button>
+  <input type="range" id="scrub" min="0" max="1" step="0.01" value="0">
+  <span id="stepLabel">step 0</span>
+  <div class="seg" id="cams" title="Camera">
+    <button data-cam="follow" class="on">Follow</button>
+    <button data-cam="orbit">Free</button>
+    <button data-cam="top">Top</button>
+  </div>
+  <select id="speed" title="Playback speed" style="width: auto">
+    <option value="5">5 steps/s</option>
+    <option value="12" selected>12 steps/s</option>
+    <option value="25">25 steps/s</option>
+    <option value="60">60 steps/s</option>
+  </select>
+</div>
 
 <div id="loading"><div class="card" id="loadingText">Loading…</div></div>
 
