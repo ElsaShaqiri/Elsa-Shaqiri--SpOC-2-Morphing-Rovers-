@@ -69,7 +69,7 @@ height maps. Every step comes from ESA's own simulator (`scripts/export_viz.py` 
 duhet të arrijë mostrën në secilin brenda 500 hapave kohorë. Roveri mund të ndryshojë mes **4 formave**
 (maska 11 x 11) dhe është i shpejtë aty ku terreni nën të i ngjan maskës. Një **rrjet neural** e drejton
 dhe vendos kur të ndryshojë formë. Vektori i vendimit ka **19 133 ndryshore**. Rezultati është mesatarja
-e `(T / T_min) * (1 + d / d0)` mbi 30 skenarët: sa më i ulët aq më mirë, 1.0 është optimumi teorik.
+e $\frac{T}{T_{\min}} \left(1 + \frac{d}{d_0}\right)$ mbi 30 skenarët: sa më i ulët aq më mirë, 1.0 është optimumi teorik.
 
 **Algoritmi.** Në vend që të kërkojmë verbërisht në 19 133 dimensione, problemi ndahet në pjesë:
 
@@ -97,7 +97,7 @@ within 500 time steps. The rover can morph between **4 forms**. A form is an 11 
 fast where the terrain under it looks like the mask. A **neural network** (2 conv layers, 3 dense layers,
 recurrence) steers the rover and decides when to morph. The decision vector has **19 133 variables**:
 484 mask values, 18 642 network weights and biases, and 7 integer architecture choices. Fitness is the
-mean over scenarios of `(T / T_min) * (1 + d / d0)`. Scoring one design means simulating all 30 routes,
+mean over scenarios of $\frac{T}{T_{\min}} \left(1 + \frac{d}{d_0}\right)$. Scoring one design means simulating all 30 routes,
 which takes **12–21 s** with ESA's code in one process, depending on the rover (~3.5 s on 11 processes).
 
 ## 2. The algorithm
@@ -108,13 +108,13 @@ with 13 simulations; stages 4-7 then refine that solution to the final **1.6396*
 Each stage stated precisely, with pseudocode, proofs and costs: [docs/algorithm.md](docs/algorithm.md).
 
 ### Stage 1: steering by construction (no search, O(1)) - `controller.py`
-The network's input already contains the bearing to the target, `s[2] = bearing / pi`. With Hardtanh
-activations (the identity on [-1, 1]), four weights of 1 route that value to the steering output, and an
-output gain of 4 gives
+The network's input already contains the bearing $\beta$ to the target, $s_2 = \beta / \pi$. With Hardtanh
+activations (the identity on $[-1, 1]$), four weights of 1 route that value to the steering output, and an
+output gain of 4 gives exact pure pursuit (face the target, drive straight):
 
-```
-turn = clamp(bearing, -pi/4, +pi/4)      # exact pure pursuit: face the target, drive straight
-```
+$$
+\Delta\psi = \frac{\pi}{4} \mathrm{clamp}\left(\frac{4\beta}{\pi}, -1, 1\right) = \mathrm{clamp}\left(\beta, -\frac{\pi}{4}, \frac{\pi}{4}\right)
+$$
 
 The morph output gets a constant bias of +1: "morph whenever allowed". The **simulator itself** then picks
 the fastest form for the current terrain. All other 18 600+ weights are zero.
@@ -123,11 +123,11 @@ the fastest form for the current terrain. All other 18 600+ weights are zero.
 Because the rover drives straight at the target, the terrain it will cross is known in advance. We sample
 the 11 x 11 terrain patch every 6 px along the 30 routes (8 262 patches), using ESA's own
 `extract_local_view`. Choosing 4 forms then becomes **k-means with k = 4**, using the official velocity
-function `V` as the similarity:
+function $V$ as the similarity (the objective is proportional to the total driving time):
 
-```
-minimise  J(F1..F4) = mean_j  1 / max_i V(F_i, T_j)        (∝ total driving time)
-```
+$$
+\min_{F_1, \dots, F_4} J = \frac{1}{n} \sum_{j=1}^{n} \frac{1}{\max_i V(F_i, T_j)}
+$$
 
 - seeding: **k-means++** (sample proportional to squared extra time)
 - assign: each **window of 10 consecutive patches** goes to its fastest form. Windows model the 9-step
