@@ -2,9 +2,11 @@
 
 Usage:
     python benchmarks/compare_solutions.py                          # stage 3 against stage 4
+    python benchmarks/compare_solutions.py results/solution.npy results/solution_final.npy
     python benchmarks/compare_solutions.py before.npy after.npy
 
-Writes results/scenario_comparison.md and results/scenario_comparison.png.
+Writes results/scenario_comparison.md and .png for stage 3 against stage 4; any other pair adds the name
+of the second solution, e.g. solution_final.npy -> results/scenario_comparison_final.md and .png.
 """
 from __future__ import annotations
 
@@ -19,6 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rovers.official import ROOT, load, scenarios  # noqa: E402
 
 RESULTS = ROOT / "results"
+NAMES = {"solution": "Stage 3", "solution_cmaes": "Stage 4", "solution_offsets": "Stage 5",
+         "solution_cycle": "Stage 6", "solution_legs": "Stage 7", "solution_final": "Final"}
 
 
 def evaluate(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -92,12 +96,15 @@ def main() -> None:
     parser.add_argument("before", nargs="?", type=Path, default=RESULTS / "solution.npy")
     parser.add_argument("after", nargs="?", type=Path, default=RESULTS / "solution_cmaes.npy")
     args = parser.parse_args()
-    names = ["Stage 3", "Stage 4"] if args.before.stem == "solution" and args.after.stem == "solution_cmaes" \
-        else [args.before.stem, args.after.stem]
+    names = [NAMES.get(p.stem, p.stem) for p in (args.before, args.after)]
+    stem = args.after.stem
+    suffix = stem[len("solution_"):] if stem.startswith("solution_") else stem
+    default = (args.before.stem, stem) == ("solution", "solution_cmaes")
+    out = "scenario_comparison" + ("" if default else f"_{suffix}")
     results = [evaluate(np.load(p)) for p in (args.before, args.after)]
     text = markdown(names, *results)
-    (RESULTS / "scenario_comparison.md").write_text(text, encoding="utf-8")
-    plot(names, results[0][0], results[1][0], RESULTS / "scenario_comparison.png")
+    (RESULTS / f"{out}.md").write_text(text, encoding="utf-8")
+    plot(names, results[0][0], results[1][0], RESULTS / f"{out}.png")
     print(text)
 
 

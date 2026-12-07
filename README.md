@@ -251,13 +251,19 @@ most visibly in form 1. The stage-4 trajectories are in
 
 ![rover forms after stage 4](results/forms_cmaes.png)
 
-Scenario by scenario, stage 4 is better on 18 of the 30 routes, worse on 9 and equal on 3 (to 4 decimals).
-The largest gains are on map 4 scenario 4 (-0.170) and map 3 scenarios 5 and 2 (-0.117 and -0.115); the
-largest loss is +0.030 (map 1 scenario 2). Both solutions reach 28 of 30 samples and share the same worst
-route (map 4 scenario 2, 3.278). CMA-ES optimises the mean, so it is free to trade a little on some routes
-for more on others. Full table: [results/scenario_comparison.md](results/scenario_comparison.md).
+Scenario by scenario, the final rover beats stage 3 on **all 30 routes** (mean 2.063 → 1.640). The largest
+gains are on map 3 scenario 4 (-0.905), map 2 scenario 5 (-0.766) and map 3 scenario 2 (-0.673); the
+smallest is on map 3 scenario 3 (-0.092), one of the two routes that are still missed. The worst route
+(map 4 scenario 2) drops from 3.278 to 2.695. Full table:
+[results/scenario_comparison_final.md](results/scenario_comparison_final.md).
 
-![stage 4 against stage 3 per scenario](results/scenario_comparison.png)
+![final rover against stage 3 per scenario](results/scenario_comparison_final.png)
+
+Stage 4 on its own is a much smaller step: better than stage 3 on 18 of the 30 routes, worse on 9 and equal
+on 3 (to 4 decimals). Its largest gain is map 4 scenario 4 (-0.170) and its largest loss +0.030 (map 1
+scenario 2). CMA-ES optimises the mean, so it is free to trade a little on some routes for more on others.
+Chart and table: [results/scenario_comparison.png](results/scenario_comparison.png),
+[results/scenario_comparison.md](results/scenario_comparison.md).
 
 ### Complexity
 
@@ -315,6 +321,7 @@ python benchmarks/plot_solution.py         # optional: forms + trajectories figu
 python benchmarks/plot_solution.py results/solution_cmaes.npy   # the same for the stage-4 solution
 python benchmarks/plot_solution.py results/solution_final.npy   # and for the final rover
 python benchmarks/compare_solutions.py     # optional: stage 3 against stage 4, scenario by scenario
+python benchmarks/compare_solutions.py results/solution.npy results/solution_final.npy   # stage 3 against final
 python benchmarks/timing.py               # optional, ~5 min: cost of one evaluation per evaluator
 ```
 
