@@ -93,8 +93,12 @@ def main() -> None:
                          for t, f in zip(refined.timestamps, refined.history, strict=True)],
     }
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2))
-    print(f"\nFinal fitness {fitness:.4f}  (ESA example rover: 7.98; 1.0 = theoretical optimum)")
+    print(f"\nStages 1-3 fitness {fitness:.4f}  (ESA example rover: 7.98; 1.0 = theoretical optimum)")
     print(f"Saved {args.out / 'solution.npy'} and {args.out / 'summary.json'}")
+    print("This is the starting point. Stages 4-7 take it to the final 1.6396:\n"
+          "  python improve.py --minutes 30, then python final.py offsets, cycle, legs (about 80 min).\n"
+          "The final solution is already in results/solution_final.npy; check it in 30 s with\n"
+          "  python scripts/check_solution.py results/solution_final.npy")
 
 
 if __name__ == "__main__":
