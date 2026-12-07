@@ -56,6 +56,12 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
 #timeline input[type=range] { flex: 1; accent-color: var(--accent); }
 #stepLabel { min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 
+/* Mars notes */
+#facts { position: fixed; top: 12px; right: 12px; width: 280px; padding: 12px 14px; }
+#facts p { margin: 0; min-height: 54px; }
+#facts .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: var(--muted); font-size: 11px; }
+#facts .nav button { padding: 2px 8px; }
+
 /* mini-map */
 #minimap { position: fixed; right: 12px; bottom: 70px; padding: 6px 6px 4px; }
 #mmBox { position: relative; width: 190px; }
@@ -71,6 +77,7 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
   #minimap { display: none; }
 }
 @media (max-width: 760px) {
+  #facts { display: none; }
   #panel { width: auto; right: 12px; max-height: 45%; }
   #timeline { left: 12px; }
 }

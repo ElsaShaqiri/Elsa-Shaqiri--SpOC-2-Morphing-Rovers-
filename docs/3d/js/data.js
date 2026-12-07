@@ -29,6 +29,7 @@ export const state = {
   ghost: true,                      // also draw the other solution's route
   t: 0, playing: true, speed: 12,   // playback: the step (fractional), on or off, steps per second
   cam: 'follow',
+  tour: false,                      // go on to the next site when a route ends
 };
 const hash = new URLSearchParams(location.hash.slice(1));   // #site=14&sol=2 (counted from 1)
 if (hash.has('site')) state.site = clamp(parseInt(hash.get('site'), 10) - 1 || 0, 0, data.scenarios.length - 1);

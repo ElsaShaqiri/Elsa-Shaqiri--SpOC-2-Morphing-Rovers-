@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { followRover, setCam } from './cameras.js';
 import { data, run, state } from './data.js';
 import { updateDust } from './dust.js';
+import './facts.js';
 import { drawForms, showForm } from './forms.js';
 import { updateHologram } from './hologram.js';
 import { buildMarkers, spinCrystal } from './markers.js';
@@ -90,6 +91,7 @@ $('ghost').onchange = (e) => {
 
 // ---------------------------------------------------------------- animation
 const clock = new THREE.Clock();
+let tourTimer = null;
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1), seconds = clock.elapsedTime;
   spinCrystal(seconds);
@@ -99,6 +101,7 @@ function frame() {
       state.t = Math.min(state.t + dt * state.speed, last);
       if (state.t >= last) {
         setPlaying(false);
+        if (state.tour) tourTimer = setTimeout(() => selectSite(state.site + 1), 2500);
       }
     }
     const p = pose(r, state.t);
@@ -134,6 +137,7 @@ function setPlaying(on) {
   state.playing = on;
   $('play').textContent = on ? '❚❚' : '▶';
   if (on) {
+    clearTimeout(tourTimer);
     if (state.t >= run().x.length - 1) { state.t = 0; snap = true; }   // at the end: play again from the start
   }
 }
@@ -143,6 +147,13 @@ $('scrub').oninput = (e) => { state.t = parseFloat(e.target.value); setPlaying(f
 $('speed').onchange = (e) => { state.speed = parseFloat(e.target.value); };
 [...$('cams').children].forEach((b) => { b.onclick = () => setCam(b.dataset.cam); });
 controls.addEventListener('start', () => { if (state.cam === 'top') setCam('orbit'); });   // dragging frees the top view
+$('tour').onchange = (e) => { state.tour = e.target.checked; if (state.tour && !state.playing) selectSite(state.site + 1); };
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') { setPlaying(!state.playing); e.preventDefault(); }
+  if (e.code === 'ArrowRight') selectSite(state.site + 1);
+  if (e.code === 'ArrowLeft') selectSite(state.site - 1);
+});
 
 renderer.setAnimationLoop(frame);
 selectSite(state.site);

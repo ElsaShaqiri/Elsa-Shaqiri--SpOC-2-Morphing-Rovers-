@@ -32,6 +32,7 @@
     <button id="next" title="Next site (→)">▶</button>
   </div>
   <label class="check"><input type="checkbox" id="ghost" checked> show the other solution's route</label>
+  <label class="check"><input type="checkbox" id="tour"> tour all 30 sites</label>
   <div class="legend" id="trailLegend"></div>
 
   <h2>Telemetry</h2>
@@ -53,11 +54,11 @@
     Relief exaggerated, rover drawn about 2× its size.
     <a href="https://github.com/ElsaShaqiri/Elsa-Shaqiri--SpOC-2-Morphing-Rovers-">Code and report</a>
   </div>
-  <div class="hint">Drag to turn · scroll to zoom</div>
+  <div class="hint">Drag to turn · scroll to zoom · Space: play / pause · ← →: other sites</div>
 </aside>
 
 <div id="timeline" class="card">
-  <button id="play" title="Play / pause">❚❚</button>
+  <button id="play" title="Play / pause (space)">❚❚</button>
   <button id="restart" title="Back to the landing site">⟲</button>
   <input type="range" id="scrub" min="0" max="1" step="0.01" value="0">
   <span id="stepLabel">step 0</span>
@@ -74,6 +75,12 @@
     <option value="60">60 steps/s</option>
   </select>
 </div>
+
+<aside id="facts" class="card">
+  <h2 style="margin-top: 0">Mars notes</h2>
+  <p id="fact"></p>
+  <div class="nav"><button id="factPrev">‹</button><span id="factNum"></span><button id="factNext">›</button></div>
+</aside>
 
 <div id="minimap" class="card" title="The whole height map: landing site (orange), sample (green), routes">
   <div id="mmBox"><canvas id="mmBase"></canvas><canvas id="mmTop"></canvas></div>
