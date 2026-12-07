@@ -40,7 +40,8 @@ which takes **12–21 s** with ESA's code in one process, depending on the rover
 ## 2. The algorithm
 
 Reading the simulator showed that the problem is not really a 19 133-dimensional black box. It splits
-into three sub-problems, each with a classic algorithm (`rovers/`):
+into three sub-problems, each with a classic algorithm (`rovers/`). Stages 1-3 solve them and reach 2.063
+with 13 simulations; stages 4-7 then refine that solution to the final **1.6396**.
 
 ### Stage 1: steering by construction (no search, O(1)) - `controller.py`
 The network's input already contains the bearing to the target, `s[2] = bearing / pi`. With Hardtanh
@@ -113,7 +114,7 @@ construction and the code here are our own.
 
 From the stage-4 solution (same forms and threshold) this gives **2.031 → 1.810** (official). 29 of the 30
 scenarios improve. The offsets stay small (at most 19°), and the largest gain is map 3, scenario 4
-(2.06 → 1.36, φ = 18°). Per-scenario results: `results/solution_offsets_summary.json`.
+(scenario score 2.06 → 1.36, φ = 18°). Per-scenario results: `results/solution_offsets_summary.json`.
 
 ### Stage 6: forms <-> offsets cycle - `cmaes.py`, `final.py cycle`
 The forms of stage 4 were fitted to straight routes. Stage 6 alternates the two searches: sep-CMA-ES on
@@ -156,8 +157,8 @@ The full comparison is in **[docs/ADR-001-algorithm-choice.md](docs/ADR-001-algo
 | GA / Differential Evolution / PSO on all 19 133 variables | need 10^4–10^6 evaluations at ~3.5 s each, i.e. hours to weeks; random networks barely move towards the target |
 | CMA-ES | full covariance for 19 126 floats = 2.9 GB and O(n³) updates; large-scale variants still need ~10^4+ evaluations |
 | Reinforcement learning / backpropagation | form choice (`argmax`), cooldown and pixel rounding are not differentiable; RL needs millions of 1–2 ms steps |
-| A* / Dijkstra path planning | a reactive network with an 89 x 89 view cannot store a global route; useful only as an analysis tool |
-| **Decomposition + Lloyd (ours)** | uses the problem's structure. Only 13 simulations; each stage is exact, convergent or monotone |
+| A* / Dijkstra path planning | a reactive network with an 89 x 89 view cannot run a planner; stages 5-7 do store one route per scenario, but as a few angles searched against the simulator itself (forms and cooldown included) |
+| **Decomposition + Lloyd (ours)** | uses the problem's structure: 13 simulations reach 2.06, stages 4-7 refine that to 1.64; each stage is exact, convergent or monotone |
 
 Black-box methods spend their budget rediscovering what the simulator already provides (the bearing to
 the target, and automatic choice of the best form). When one evaluation costs seconds, **the number of
@@ -266,6 +267,10 @@ for more on others. Full table: [results/scenario_comparison.md](results/scenari
 | 2a. terrain sampling | O(L / Δ) view extractions (L = total route length, Δ = 6 px) | 1 s |
 | 2b. Lloyd clustering | O(R · I · (n·k·d + k·S·n_i·d)), with n = 8 262, k = 4, d = 121, R = 4, S = 150 | 37 s |
 | 3. refinement | ≤ 1 + 3·iterations official evaluations | 13 evaluations, 45 s |
+| 4. sep-CMA-ES (forms + threshold) | O(λ·n) per generation (n = 485, λ = 64) + λ batched simulations | 462 generations (29 568 simulations), 30 min |
+| 5. heading offsets | one batched run per candidate angle; the 30 scenarios are searched in parallel | 188 runs, 14 s |
+| 6. forms <-> offsets cycle | rounds x (stage 4 + stage 5) | 3 x 150 generations, 36 min |
+| 7. legs + thresholds | one batched run per set of candidate rows; scenarios in parallel, as in stage 5 | 7 449 rows, 14 min |
 | black-box baseline | O(E · C_sim), with E = 10^3–10^5 evaluations and C_sim ≈ 3.5 s | hours to days |
 
 ### Cost of one evaluation
@@ -313,7 +318,8 @@ python benchmarks/compare_solutions.py     # optional: stage 3 against stage 4, 
 python benchmarks/timing.py               # optional, ~5 min: cost of one evaluation per evaluator
 ```
 
-To check a solution with the plain official code: `udp.fitness(np.load("results/solution.npy"))`.
+To check the final solution with the plain official code: `udp.fitness(np.load("results/solution_final.npy"))`
+gives 1.6396 (`results/solution.npy` is the stage-3 solution, 2.063).
 
 > **Windows tip:** PyTorch has deep file paths. If `pip` fails with "No such file or directory", create the
 > virtual environment in a short folder, e.g. `python -m venv C:\venvs\rovers`.
@@ -322,7 +328,7 @@ To check a solution with the plain official code: `udp.fitness(np.load("results/
 
 ```
 pyproject.toml              package metadata, dependencies and lint settings
-solve.py                    the full pipeline (stages 1-3 + official verification)
+solve.py                    stages 1-3 + official verification (stages 4-7: improve.py, final.py)
 rovers/official.py          loads ESA's unmodified code; parallel evaluator (30 scenarios over N processes)
 rovers/chromosome.py        named views into the 19 133-element vector (layout read from ESA's network)
 rovers/controller.py        stage 1: analytic pure-pursuit controller
