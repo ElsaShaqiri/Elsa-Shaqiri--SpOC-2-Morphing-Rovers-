@@ -1,4 +1,7 @@
-"""Solve SpOC-2 "Morphing Rovers" with the decomposition pipeline.
+"""Stages 1-3 of the decomposition pipeline for SpOC-2 "Morphing Rovers" (fitness 2.063).
+
+Stages 4-7 continue from the solution written here: improve.py (stage 4) and final.py
+(stages 5-7) take it to the final 1.6396.
 
     Stage 1  controller   write a pure-pursuit steering law into the network    O(1), no search
     Stage 2  forms        Lloyd / k-means of terrain windows under the official
@@ -8,7 +11,7 @@
     Verify                the unmodified official call  udp.fitness(x)
 
 Usage:
-    python solve.py                       # full pipeline, writes results/
+    python solve.py                       # stages 1-3, writes results/solution.npy and summary.json
     python solve.py --workers 4 --quick   # fewer restarts / iterations
 """
 from __future__ import annotations

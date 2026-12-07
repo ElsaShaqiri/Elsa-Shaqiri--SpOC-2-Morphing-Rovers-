@@ -1,6 +1,6 @@
 # ADR-002: Optional stage 4, separable CMA-ES with a batched simulator
 
-**Status:** Accepted
+**Status:** Accepted; extended by [ADR-003](ADR-003-curved-routes.md) (stages 5-7, final result 1.6396)
 **Date:** 2026-11-29
 **Extends:** [ADR-001](ADR-001-algorithm-choice.md)
 
@@ -86,6 +86,9 @@ from its longer budget (462 generations). Table and chart: `results/cmaes_seeds.
 - **Worse:** stage 4 costs 15x the time of stages 1-3 for a 1.5% gain. Most of the quality still comes
   from the decomposition (7.98 → 2.06); CMA-ES only polishes it.
 - **Enables:** with a fast evaluator, search over other small parts of the network (for example the
-  steering channel) becomes affordable.
+  steering channel) becomes affordable. *Update (2026-12-07):* this is what
+  [ADR-003](ADR-003-curved-routes.md) does. Stages 5-7 search the steering of each scenario (heading
+  offsets, then legs) with `fastsim` and take the score from 2.031 to the final 1.6396. Stage 6 also ran
+  sep-CMA-ES on the forms again, for the curved routes, and found no better forms.
 - **Limitation:** `fastsim` is only exact while the convolution weights are zero. A search that uses the
   convolutional path must confirm its results with the official code.

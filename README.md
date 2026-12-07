@@ -293,9 +293,10 @@ Best of 3 runs. Pool start-up (not included above): 28.9 s. 12 logical CPUs, tor
 
 One evaluation has no fixed cost. Every scenario runs until the sample is reached or 500 steps have
 passed, so the cost depends on the rover: ESA's example rover simulates more steps than ours (10 495
-against about 8 600) and each of its steps also costs more (2.0 ms against 1.3–1.4 ms). The 11-process
-pool is only 3–6x faster than one process, because one process already uses 6 PyTorch threads and the
-pool cannot finish before its longest scenarios (500 steps) do. `fastsim` scores one of our chromosomes
+against about 8 600) and each of its steps also costs more (2.0 ms against 1.3–1.4 ms). The final rover
+reaches the sample sooner on most routes and simulates only 7 146 steps, 18% fewer than stage 3, so it is
+cheaper still to score. The 11-process pool is only 3–6x faster than one process, because one process
+already uses 6 PyTorch threads and the pool cannot finish before its longest scenarios (500 steps) do. `fastsim` scores one of our chromosomes
 about 65x faster than the pool and more than 200x faster than one process.
 
 ## 5. How to run
