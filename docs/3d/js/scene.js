@@ -18,7 +18,6 @@ controls.minDistance = 12;
 controls.maxDistance = 7000;
 
 export const scene = new THREE.Scene();      // terrain and everything on it
-scene.background = HORIZON;
 scene.fog = new THREE.FogExp2(HORIZON, 0.00022);
 const sun = new THREE.DirectionalLight('#ffd6b8', 2.6);
 sun.position.copy(SUN_DIR).multiplyScalar(900);

@@ -4,6 +4,7 @@
 import { setCam } from './cameras.js';
 import { data, run, state } from './data.js';
 import { camera, controls, renderer, scene } from './scene.js';
+import { sky, updateSky } from './sky.js';
 import { buildTerrain, heightAt, loadHeights, terrain, toMap } from './terrain.js';
 import { $, setText, showLoading } from './util.js';
 
@@ -70,7 +71,10 @@ function frame() {
   }
   // thinner haze when the camera is far out (top view of a long route), so the terrain stays visible
   scene.fog.density = 0.00022 * Math.min(1, 1400 / camera.position.distanceTo(controls.target));
+  updateSky();
   renderer.clear();
+  renderer.render(sky, camera);
+  renderer.clearDepth();
   renderer.render(scene, camera);
 }
 

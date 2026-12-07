@@ -1,4 +1,5 @@
 // Small helpers shared by the viewer's modules.
+import * as THREE from 'three';
 
 export const $ = (id) => document.getElementById(id);
 export const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
@@ -11,6 +12,10 @@ export function mulberry32(a) {   // small seeded random generator: the same sta
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+export function randomDir(rnd) {   // a uniformly random direction
+  const u = rnd() * 2 - 1, phi = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+  return new THREE.Vector3(s * Math.cos(phi), u, s * Math.sin(phi));
 }
 
 export function showLoading(text) { $('loadingText').innerHTML = text; $('loading').classList.toggle('hidden', !text); }
