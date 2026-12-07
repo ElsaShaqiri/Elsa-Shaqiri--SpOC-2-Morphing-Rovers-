@@ -7,7 +7,7 @@ import { dotTexture } from './sprites.js';
 import { clamp, mulberry32, randomDir, smoothstep } from './util.js';
 
 export const sky = new THREE.Scene();
-const skyGroup = new THREE.Group();
+export const skyGroup = new THREE.Group();
 sky.add(skyGroup);
 
 skyGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1000, 48, 24), new THREE.ShaderMaterial({

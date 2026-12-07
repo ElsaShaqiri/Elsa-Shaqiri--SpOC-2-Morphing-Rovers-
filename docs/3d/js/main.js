@@ -1,8 +1,10 @@
 // 3D viewer for the ESA SpOC-2 Morphing Rovers solution: the rover drives its real routes over Mars.
 // The routes in data.json were recorded step by step with ESA's own simulator (scripts/export_viz.py);
 // the height maps are loaded at run time from ESA's repository, so nothing of ESA's is copied here.
+import * as THREE from 'three';
 import { setCam } from './cameras.js';
 import { data, run, state } from './data.js';
+import { updateMoons } from './moons.js';
 import { camera, controls, renderer, scene } from './scene.js';
 import { sky, updateSky } from './sky.js';
 import { buildTerrain, heightAt, loadHeights, terrain, toMap } from './terrain.js';
@@ -63,7 +65,9 @@ $('prev').onclick = () => selectSite(state.site - 1);
 $('next').onclick = () => selectSite(state.site + 1);
 
 // ---------------------------------------------------------------- animation
+const clock = new THREE.Clock();
 function frame() {
+  const seconds = clock.getElapsedTime();
   controls.update();
   if (terrain) {   // keep the camera above the ground
     const [mx, my] = toMap(camera.position);
@@ -72,6 +76,7 @@ function frame() {
   // thinner haze when the camera is far out (top view of a long route), so the terrain stays visible
   scene.fog.density = 0.00022 * Math.min(1, 1400 / camera.position.distanceTo(controls.target));
   updateSky();
+  updateMoons(seconds);
   renderer.clear();
   renderer.render(sky, camera);
   renderer.clearDepth();
