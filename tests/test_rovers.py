@@ -97,5 +97,37 @@ class TestSolution(unittest.TestCase):
         self.assertLess(score, 2.0)  # reached the sample (a miss scores far higher on this route)
 
 
+
+class TestControllerWeights(unittest.TestCase):
+    """Stage 1 writes a handful of weights and leaves the rest of the network at zero."""
+
+    UNUSED = ("conv.weight", "conv.bias", "conv2.weight", "conv2.bias", "lin2.weight", "recurr.weight")
+
+    def nonzero(self, c: Chromosome) -> dict[str, int]:
+        return {name: int(np.count_nonzero(c[name])) for name in c.names if np.any(c[name])}
+
+    def test_conv_and_recurrent_weights_stay_zero(self):
+        for threshold in (None, 0.9):
+            with self.subTest(threshold=threshold):
+                c = build_controller(switch_threshold=threshold)
+                for name in self.UNUSED:
+                    self.assertFalse(np.any(c[name]), name)
+
+    def test_only_the_steering_and_morph_paths_are_set(self):
+        self.assertEqual(self.nonzero(build_controller()),
+                         {"inp.weight": 1, "lin3.weight": 1, "lin4.weight": 1, "output.weight": 1, "output.bias": 1})
+        self.assertEqual(self.nonzero(build_controller(switch_threshold=0.9)),
+                         {"inp.weight": 2, "lin3.weight": 2, "lin4.weight": 2, "output.weight": 2, "output.bias": 1})
+
+    def test_old_weights_are_cleared_and_masks_kept(self):
+        rng = np.random.default_rng(1)
+        c = Chromosome(rng.normal(0, 1, Chromosome().size))
+        masks = c.masks.copy()
+        build_controller(c)
+        np.testing.assert_array_equal(c.masks, masks)
+        for name in self.UNUSED:
+            self.assertFalse(np.any(c[name]), name)
+
+
 if __name__ == "__main__":
     unittest.main()
