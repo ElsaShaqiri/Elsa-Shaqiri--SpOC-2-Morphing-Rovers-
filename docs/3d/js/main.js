@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { setCam } from './cameras.js';
 import { data, run, state } from './data.js';
+import { buildMarkers, spinCrystal } from './markers.js';
 import { updateMoons } from './moons.js';
 import { camera, controls, renderer, scene } from './scene.js';
 import { sky, updateSky } from './sky.js';
@@ -54,6 +55,7 @@ async function selectSite(k) {
     }
     showLoading('');
   }
+  buildMarkers(sc);
   const r = run();
   const [text, color] = outcome(r);
   setText('tOutcome', text); $('tOutcome').style.color = color;
@@ -68,6 +70,7 @@ $('next').onclick = () => selectSite(state.site + 1);
 const clock = new THREE.Clock();
 function frame() {
   const seconds = clock.getElapsedTime();
+  spinCrystal(seconds);
   controls.update();
   if (terrain) {   // keep the camera above the ground
     const [mx, my] = toMap(camera.position);
