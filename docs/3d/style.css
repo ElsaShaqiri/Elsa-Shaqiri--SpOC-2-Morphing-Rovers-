@@ -56,11 +56,20 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
 #timeline input[type=range] { flex: 1; accent-color: var(--accent); }
 #stepLabel { min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 
+/* mini-map */
+#minimap { position: fixed; right: 12px; bottom: 70px; padding: 6px 6px 4px; }
+#mmBox { position: relative; width: 190px; }
+#mmBox canvas { position: absolute; left: 0; top: 0; border-radius: 6px; }
+#mmLabel { color: var(--muted); font-size: 11px; text-align: center; margin-top: 3px; }
+
 #loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 #loading div { padding: 14px 18px; }
 #loading.hidden { display: none; }
 
 /* small screens */
+@media (max-width: 760px), (max-height: 520px) {
+  #minimap { display: none; }
+}
 @media (max-width: 760px) {
   #panel { width: auto; right: 12px; max-height: 45%; }
   #timeline { left: 12px; }

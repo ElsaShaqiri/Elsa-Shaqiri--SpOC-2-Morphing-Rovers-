@@ -35,6 +35,7 @@ function viewFromBehind() {   // behind the rover, looking along its heading (to
 export function setCam(mode) {
   state.cam = mode;
   [...$('cams').children].forEach((b) => b.classList.toggle('on', b.dataset.cam === mode));
+  $('minimap').style.visibility = mode === 'top' ? 'hidden' : '';   // the top view already shows the whole route
   if (!terrain) return;
   if (mode === 'top') viewFromAbove();
   if (mode === 'follow') viewFromBehind();

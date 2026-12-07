@@ -8,6 +8,7 @@ import { updateDust } from './dust.js';
 import { drawForms, showForm } from './forms.js';
 import { updateHologram } from './hologram.js';
 import { buildMarkers, spinCrystal } from './markers.js';
+import { drawMinimap, drawMinimapRover } from './minimap.js';
 import { updateMoons } from './moons.js';
 import { buildRocks } from './rocks.js';
 import { buildRoutes, showDriven, showGhosts } from './routes.js';
@@ -68,6 +69,7 @@ async function selectSite(k) {
   buildRoutes();
   buildRocks();
   drawForms();
+  drawMinimap();
   const r = run();
   $('scrub').max = r.x.length - 1;
   const [text, color] = outcome(r);
@@ -83,6 +85,7 @@ $('next').onclick = () => selectSite(state.site + 1);
 $('ghost').onchange = (e) => {
   state.ghost = e.target.checked;
   showGhosts(state.ghost);
+  drawMinimap();
 };
 
 // ---------------------------------------------------------------- animation
@@ -105,6 +108,7 @@ function frame() {
     showForm(p.form);
     showDriven(state.t);
     updateTelemetry(p);
+    drawMinimapRover(p);
     setText('stepLabel', `step ${p.k} / ${last}`);
     if (state.playing) $('scrub').value = state.t;
     snap = false;
