@@ -392,6 +392,9 @@ python benchmarks/compare_solutions.py results/solution.npy results/solution_fin
 python benchmarks/timing.py               # optional, ~5 min: cost of one evaluation per evaluator
 ```
 
+The expected number and run time of every file in `results/` are listed in
+[docs/reproduce.md](docs/reproduce.md).
+
 To check the final solution with the plain official code: `udp.fitness(np.load("results/solution_final.npy"))`
 gives 1.6396 (`results/solution.npy` is the stage-3 solution, 2.063).
 
