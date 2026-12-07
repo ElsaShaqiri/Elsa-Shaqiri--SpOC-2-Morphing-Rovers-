@@ -343,6 +343,16 @@ Chart and table: [results/scenario_comparison.png](results/scenario_comparison.p
 | 7. legs + thresholds | one batched run per set of candidate rows; scenarios in parallel, as in stage 5 | 7 449 rows, 14 min |
 | black-box baseline | O(E · C_sim), with E = 10^3–10^5 evaluations and C_sim ≈ 3.5 s | hours to days |
 
+Does stage 2 really scale linearly in n? `benchmarks/scaling.py` times one Lloyd iteration on random subsets
+of the real patches, and on resampled sets up to 512 000 patches:
+
+![Time of one Lloyd iteration against n](results/scaling.png)
+
+Up to about 10 000 patches the time stays near 1 s: it is set by the fixed cost of the 600 gradient steps
+(4 forms x 150), not by n. Beyond that it grows as predicted: from 128 000 to 512 000 patches (x4) the time
+goes from 4.2 s to 15.9 s (x3.8). So at the size of the real problem (8 262 patches) the clustering is
+nowhere near its linear limit; finer sampling would cost little (`results/scaling.md`).
+
 ### Cost of one evaluation
 
 Measured with `benchmarks/timing.py` (best of 3 runs; [results/timing.md](results/timing.md)):
@@ -394,6 +404,7 @@ python benchmarks/plot_solution.py results/solution_final.npy   # and for the fi
 python benchmarks/compare_solutions.py     # optional: stage 3 against stage 4, scenario by scenario
 python benchmarks/compare_solutions.py results/solution.npy results/solution_final.npy   # stage 3 against final
 python benchmarks/timing.py               # optional, ~5 min: cost of one evaluation per evaluator
+python benchmarks/scaling.py              # optional, ~3 min: time of one Lloyd iteration against n
 ```
 
 The expected number and run time of every file in `results/` are listed in

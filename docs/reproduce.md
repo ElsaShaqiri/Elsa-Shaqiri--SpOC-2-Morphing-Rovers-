@@ -51,6 +51,7 @@ python scripts/check_solution.py results/solution_final.npy --expect 1.6396
 | `scenario_comparison.md/.png` | `python benchmarks/compare_solutions.py` | stage 3 against stage 4, scenario by scenario | ~1 min |
 | `scenario_comparison_final.md/.png` | `python benchmarks/compare_solutions.py results/solution.npy results/solution_final.npy` | stage 3 against the final rover | ~1 min |
 | `timing.json`, `timing.md` | `python benchmarks/timing.py` | cost of one evaluation per evaluator | ~5 min |
+| `scaling.md`, `scaling.png` | `python benchmarks/scaling.py` | time of one Lloyd iteration against the number of patches | ~3 min |
 
 `timing.md` depends on the machine and on its load: two runs on the same laptop differed by up to 50% when
 other programs were busy. The number of simulated steps in it does not depend on the machine.
