@@ -14,7 +14,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from rovers.masks import _kmeans_pp, lloyd, make_windows, velocity  # noqa: E402
+from rovers.masks import _assign, _kmeans_pp, lloyd, make_windows, velocity, windowed_cost  # noqa: E402
 
 TOLERANCE = 1e-6  # float32 rounding in the cost
 
@@ -100,6 +100,52 @@ class TestKMeansPlusPlus(unittest.TestCase):
             centres = _kmeans_pp(patches, 2, np.random.default_rng(seed))
             hits += bool(torch.equal(centres[1], patches[-1]))  # 1 patch in 100, picked most of the time
         self.assertGreaterEqual(hits, 15)
+
+
+class TestWindowedAssignment(unittest.TestCase):
+    """The assignment that models the cooldown: one form for every window of consecutive patches."""
+
+    def setUp(self):
+        self.patches = synthetic_patches(seed=4)
+        self.forms = _kmeans_pp(self.patches, 4, np.random.default_rng(0))
+        owner = np.repeat(np.arange(6), 40)  # 6 segments (routes) of 40 patches
+        self.window = torch.as_tensor(make_windows(owner, 10))
+
+    def test_one_form_per_window(self):
+        chosen = _assign(self.forms, self.patches, self.window)
+        for w in torch.unique(self.window):
+            self.assertEqual(len(torch.unique(chosen[self.window == w])), 1, f"window {int(w)} mixes forms")
+
+    def test_each_window_gets_its_fastest_form(self):
+        chosen = _assign(self.forms, self.patches, self.window)
+        time = 1.0 / velocity(self.forms, self.patches)
+        for w in torch.unique(self.window):
+            rows = self.window == w
+            per_form = time[rows].sum(dim=0)
+            self.assertLessEqual(float(per_form[chosen[rows][0]]), float(per_form.min()) + TOLERANCE)
+
+    def test_windowed_cost_is_never_below_per_patch_cost(self):
+        # Per patch, every patch gets its own best form; a window can only be as good or worse.
+        for seed in range(3):
+            forms = _kmeans_pp(self.patches, 4, np.random.default_rng(seed))
+            per_patch = windowed_cost(forms, self.patches, None)
+            windowed = windowed_cost(forms, self.patches, self.window)
+            self.assertGreaterEqual(windowed, per_patch - TOLERANCE)
+
+    def test_windows_of_length_one_are_the_per_patch_assignment(self):
+        owner = np.repeat(np.arange(6), 40)
+        single = torch.as_tensor(make_windows(owner, 1))
+        self.assertTrue(torch.equal(_assign(self.forms, self.patches, single),
+                                    _assign(self.forms, self.patches, None)))
+
+    def test_windows_stay_inside_their_segment(self):
+        owner = np.repeat(np.arange(3), [7, 12, 5])  # lengths that do not divide by the window length
+        ids = make_windows(owner, 4)
+        for w in np.unique(ids):
+            members = np.flatnonzero(ids == w)
+            self.assertEqual(len(np.unique(owner[members])), 1)
+            self.assertLessEqual(len(members), 4)
+            self.assertTrue(np.all(np.diff(members) == 1), "a window must be consecutive patches")
 
 
 if __name__ == "__main__":
