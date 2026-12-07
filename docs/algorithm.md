@@ -3,7 +3,7 @@
 The README gives the overview and the results. This page states each stage precisely: what it computes,
 why it is correct, and what it costs. Code references are to `rovers/`.
 
-**Notation.** A scenario has start $p_0$ and sample $g$, with starting distance $d_0 = \lVert g - p_0 \rVert$.
+**Notation.** A scenario has start $p_0$ and sample $g$, with starting distance $d_0 = |g - p_0|$.
 A form $F$ is an $11 \times 11$ mask, a terrain patch $T$ is the $11 \times 11$ view under the rover, and
 $V(F, T) \in (0, 1]$ is ESA's velocity factor: the rover moves $V \cdot v_{\max}$ per step. The fitness of a
 rover is the mean over the 30 scenarios
@@ -23,20 +23,20 @@ search. The four masks are left to stages 2-4.
 **The network.** ESA's controller reads the state vector
 
 $$
-s = \Big[\, \underbrace{e}_{\text{efficiency}},\ \tfrac{c}{9},\ \tfrac{\beta}{\pi},\ \delta,\ \tfrac{\psi}{2\pi},\ \underbrace{o_1, o_2, o_3, o_4}_{\text{one-hot form}} \,\Big]
+s = \left[ e,\ \frac{c}{9},\ \frac{\beta}{\pi},\ \delta,\ \frac{\psi}{2\pi},\ o_1, o_2, o_3, o_4 \right]
 $$
 
-(efficiency of the current form, cooldown, bearing $\beta$ to the sample, distance, heading $\psi$), the terrain
-view $L$ and the previous latent vector $h$, and computes
+(efficiency $e$ of the current form, cooldown $c$, bearing $\beta$ to the sample, distance $\delta$, heading
+$\psi$, and the current form one-hot in $o_1, \dots, o_4$), the terrain view $L$ and the previous latent vector $h$, and computes
 
 $$
 \begin{aligned}
-x &= \mathrm{pool}_2\big(a_3(\mathrm{conv}_2(\mathrm{pool}_1(a_1(\mathrm{conv}(L)))))\big) && \text{terrain path} \\
-y &= a_2(W_{\mathrm{inp}}\, s + b_{\mathrm{inp}}) && \text{state path} \\
-z &= a_4(W_2\, x + W_3\, y + b_3) \\
-h' &= a_5(W_4\, z + b_4 + W_{\mathrm{rec}}\, h) && \text{latent, fed back at the next step} \\
-u &= W_{\mathrm{out}}\, h' + b_{\mathrm{out}} \\
-\text{morph} &\iff u_0 > 0, \qquad \psi \leftarrow \psi + \tfrac{\pi}{4}\, \mathrm{clamp}(u_1, -1, 1).
+x &= \mathrm{pool}_2(a_3(\mathrm{conv}_2(\mathrm{pool}_1(a_1(\mathrm{conv}(L)))))) && \text{terrain path} \\
+y &= a_2(W_{\mathrm{inp}} s + b_{\mathrm{inp}}) && \text{state path} \\
+z &= a_4(W_2 x + W_3 y + b_3) \\
+h' &= a_5(W_4 z + b_4 + W_{\mathrm{rec}} h) && \text{latent, fed back at the next step} \\
+u &= W_{\mathrm{out}} h' + b_{\mathrm{out}} \\
+\text{morph} &\iff u_0 > 0, \qquad \psi \leftarrow \psi + \frac{\pi}{4} \mathrm{clamp}(u_1, -1, 1).
 \end{aligned}
 $$
 
@@ -44,8 +44,10 @@ $$
 $[-1, 1]$ and maps 0 to 0. Every weight and bias is zero except
 
 $$
-W_{\mathrm{inp}}[0, 2] = W_3[0, 0] = W_4[0, 0] = 1, \qquad W_{\mathrm{out}}[1, 0] = 4 \quad \text{(steering)}, \qquad
-b_{\mathrm{out}}[0] = 1 \quad \text{(morph whenever allowed)}.
+\begin{aligned}
+&W_{\mathrm{inp}}[0, 2] = W_3[0, 0] = W_4[0, 0] = 1, \quad W_{\mathrm{out}}[1, 0] = 4 && \text{(steering)} \\
+&b_{\mathrm{out}}[0] = 1 && \text{(morph whenever allowed)}
+\end{aligned}
 $$
 
 **Why it is exact.**
@@ -59,7 +61,7 @@ $$
 4. The heading therefore changes by
 
 $$
-\Delta\psi = \frac{\pi}{4}\, \mathrm{clamp}\!\left(\frac{4\beta}{\pi}, -1, 1\right) = \mathrm{clamp}\!\left(\beta, -\frac{\pi}{4}, \frac{\pi}{4}\right).
+\Delta\psi = \frac{\pi}{4} \mathrm{clamp}\left(\frac{4\beta}{\pi}, -1, 1\right) = \mathrm{clamp}\left(\beta, -\frac{\pi}{4}, \frac{\pi}{4}\right).
 $$
 
 So the rover turns to face the sample exactly whenever $|\beta| \le 45^\circ$, and at the maximum rate
@@ -71,7 +73,7 @@ at it: the route is (almost) the segment $p_0 \to g$.
 The simulator then picks the form with the highest $V$ on the current terrain. The search is only about
 *which four forms exist*, and that is stage 2. (`build_controller(switch_threshold=τ)` gives the
 alternative "morph only when the current form runs below $\tau$ of top speed": the efficiency $s_0 = e$ is
-routed through $W_{\mathrm{inp}}[1, 0]$, $W_3[1, 1]$ and $W_4[1, 1]$ the same way, and $u_0 = 50\,(\tau - e)$.)
+routed through $W_{\mathrm{inp}}[1, 0]$, $W_3[1, 1]$ and $W_4[1, 1]$ the same way, and $u_0 = 50(\tau - e)$.)
 
 **Cost.** $O(1)$: a fixed number of writes into the vector, no simulation. `tests/test_rovers.py` checks that
 the steering is exact pure pursuit and that the rest of the network stays at zero.
@@ -83,14 +85,14 @@ That separates the 19 133-variable problem into a steering part (solved here) an
 
 **Input.** After stage 1 the route of every scenario is (almost) the segment $p_0 \to g$. `sample_all` takes
 the patch under the rover every $\Delta = 6$ px along each segment, rotated to the heading, with ESA's own
-`extract_local_view`: $\lfloor d_0 / \Delta \rfloor + 1$ patches per scenario, $n = 8\,262$ in total. Equal
+`extract_local_view`: $\lfloor d_0 / \Delta \rfloor + 1$ patches per scenario, $n = 8262$ in total. Equal
 spacing matters: crossing a stretch of length $\Delta$ takes $\Delta / (v_{\max} V)$, so the mean of $1/V$ over
 the patches is proportional to the total driving time.
 
 **Objective.** Choose $k = 4$ forms that minimise
 
 $$
-J(F_1, \dots, F_k) = \frac{1}{n} \sum_{j=1}^{n} \frac{1}{V\big(F_{a(j)}, T_j\big)} \qquad (J = 1 \text{ means top speed on every patch}),
+J(F_1, \dots, F_k) = \frac{1}{n} \sum_{j=1}^{n} \frac{1}{V(F_{a(j)}, T_j)} \qquad (J = 1 \text{ means top speed on every patch}),
 $$
 
 where $a(j)$ is the form that serves patch $j$. With $a(j) = \arg\max_i V(F_i, T_j)$ this is k-means with the
@@ -150,7 +152,7 @@ steps 1 and 2 on synthetic patches, and `tests/test_rovers.py` that clustering r
 | Step | Cost per iteration |
 |---|---|
 | assignment (all forms $\times$ all patches, window sums) | $O(n k d)$ |
-| update (150 gradient steps over each cluster; clusters partition the patches) | $O(150\, n d)$ |
+| update (150 gradient steps over each cluster; clusters partition the patches) | $O(150 n d)$ |
 | k-means++ seeding (once per restart) | $O(n k^2 d)$ |
 
 So a full run costs $O(R \cdot I \cdot 150 \cdot n d)$ with $I \le 30$ iterations: linear in the number of
@@ -169,7 +171,7 @@ logging rover (`record_scenario`) gives, for every step $t$, the patch $T_t$, th
 velocity factor $\nu_t$. The update then refits each form to the steps it actually drove:
 
 $$
-F_i^{\ast} = \arg\min_{F} \sum_{t \,:\, m_t = i} \frac{\nu_t}{V(F, T_t)} .
+F_i^{\ast} = \arg\min_{F} \sum_{t : m_t = i} \frac{\nu_t}{V(F, T_t)} .
 $$
 
 $\nu_t$ is the distance step $t$ covered (in units of $v_{\max}$), so $\nu_t / V(F, T_t)$ is the time form $F$
@@ -195,7 +197,7 @@ refine(F, iterations I):
 
 **Why the line search.** Changing the forms changes the switching decisions, so the model is only accurate
 near the current forms and a full step ($\eta = 1$) can overshoot. In the run in the README, $\eta = 1$ was
-never the best step: the iterations accepted $\eta = \tfrac12, \tfrac12, \tfrac14$, and the fourth stopped.
+never the best step: the iterations accepted $\eta = \frac{1}{2}, \frac{1}{2}, \frac{1}{4}$, and the fourth stopped.
 
 **Guarantees.** With $f^{(0)}$ the official fitness of the stage-2 forms and $f^{(t)}$ the value accepted at
 iteration $t$:
@@ -216,7 +218,7 @@ $$
 $$
 
 The run in the README ran 4 iterations: $1 + 3 \cdot 4 = 13$ simulations, about 50 s on the worker pool. The
-update costs $O(200\, N d)$ per iteration for the $N \approx 8\,700$ logged steps, under a second. With
+update costs $O(200 N d)$ per iteration for the $N \approx 8700$ logged steps, under a second. With
 stages 1 and 2, the whole of `solve.py` reaches 2.063 in about 2 minutes. A black-box search of the same 484
 numbers needs far more simulations and is still behind (README, section 4).
 
@@ -226,8 +228,8 @@ numbers needs far more simulations and is still behind (README, section 4).
 remaining numbers directly against the simulation:
 
 $$
-\theta = \big[\, \underbrace{F_1, \dots, F_4}_{484 \text{ mask values}},\ \tau \,\big] \in \mathbb{R}^{485},
-\qquad \min_{\theta}\ f\big(x(\theta)\big),
+\theta = \left[ F_1, F_2, F_3, F_4,\ \tau \right] \in \mathbb{R}^{4 \cdot 121 + 1} = \mathbb{R}^{485},
+\qquad \min_{\theta}\ f(x(\theta)),
 $$
 
 where $x(\theta)$ is the stage-1 controller with these forms that morphs only below $\tau$ of top speed.
@@ -242,13 +244,13 @@ about 3.5 s and gives the same per-scenario scores as ESA's code (`tests/test_fa
 distribution with a *diagonal* covariance,
 
 $$
-\theta_k = m + \sigma\, D z_k, \qquad z_k \sim \mathcal{N}(0, I), \qquad D = \mathrm{diag}(d_1, \dots, d_{485}),
+\theta_k = m + \sigma D z_k, \qquad z_k \sim \mathcal{N}(0, I), \qquad D = \mathrm{diag}(d_1, \dots, d_{485}),
 $$
 
 scores them in one call of `BatchSim`, and moves the mean to the weighted average of the best $\mu = 32$:
 
 $$
-m \leftarrow \sum_{r=1}^{\mu} w_r\, \theta_{r:\lambda}, \qquad w_1 \ge \dots \ge w_\mu > 0,\ \ \sum_r w_r = 1,
+m \leftarrow \sum_{r=1}^{\mu} w_r \theta_{r:\lambda}, \qquad w_1 \ge \dots \ge w_\mu > 0,\ \ \sum_r w_r = 1,
 $$
 
 where $\theta_{r:\lambda}$ is the $r$-th best sample. The global step $\sigma$ follows the length of its
