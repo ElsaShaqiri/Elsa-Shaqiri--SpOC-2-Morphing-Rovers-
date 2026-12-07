@@ -25,6 +25,18 @@ score to **1.64** in about 80 more minutes (see [Results](#4-results)). Time is 
 
 ![Best fitness vs. computing time](results/convergence.png)
 
+**Contents:**
+[3D viewer](#3d-viewer-the-rover-on-mars) ·
+[1. The problem](#1-the-problem-in-one-paragraph) ·
+[2. The algorithm](#2-the-algorithm) ·
+[3. Why this algorithm](#3-why-this-algorithm-and-not-another) ·
+[4. Results](#4-results) ·
+[Complexity](#complexity) ·
+[5. How to run](#5-how-to-run) ·
+[6. Repository layout](#6-repository-layout) ·
+[7. Notes and limitations](#7-notes-and-limitations) ·
+[Credits](#credits)
+
 ## 3D viewer: the rover on Mars
 
 **[Open the 3D viewer](https://elsashaqiri.github.io/Elsa-Shaqiri--SpOC-2-Morphing-Rovers-/3d/)**
