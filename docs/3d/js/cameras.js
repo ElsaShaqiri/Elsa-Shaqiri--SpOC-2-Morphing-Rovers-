@@ -1,5 +1,6 @@
 // Camera views: the whole route from above (top), free orbit, behind the rover (follow) and the Martian sky.
 import { data, run, state } from './data.js';
+import { setRouteWidth } from './routes.js';
 import { camera, controls } from './scene.js';
 import { terrain, toWorld } from './terrain.js';
 import { $ } from './util.js';
@@ -14,6 +15,7 @@ function viewFromAbove() {   // the whole route and the sample, centred in the p
   const shift = innerWidth > 760 ? (panel.right / 2) / innerWidth * span * 1.6 : 0;
   controls.target.set(c.x - shift, c.y, c.z);
   camera.position.set(c.x - shift, c.y + span * 1.25, c.z + span * 0.35);
+  setRouteWidth(Math.max(5, span / 110));   // wider ribbons, so they stay visible from far above
 }
 
 export function setCam(mode) {

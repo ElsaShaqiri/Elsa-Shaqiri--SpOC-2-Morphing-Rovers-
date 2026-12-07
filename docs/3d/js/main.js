@@ -6,6 +6,7 @@ import { setCam } from './cameras.js';
 import { data, run, state } from './data.js';
 import { buildMarkers, spinCrystal } from './markers.js';
 import { updateMoons } from './moons.js';
+import { buildRoutes, showGhosts } from './routes.js';
 import { camera, controls, renderer, scene } from './scene.js';
 import { sky, updateSky } from './sky.js';
 import { buildTerrain, heightAt, loadHeights, terrain, toMap } from './terrain.js';
@@ -56,6 +57,7 @@ async function selectSite(k) {
     showLoading('');
   }
   buildMarkers(sc);
+  buildRoutes();
   const r = run();
   const [text, color] = outcome(r);
   setText('tOutcome', text); $('tOutcome').style.color = color;
@@ -65,6 +67,10 @@ async function selectSite(k) {
 $('scenario').onchange = (e) => selectSite(parseInt(e.target.value, 10));
 $('prev').onclick = () => selectSite(state.site - 1);
 $('next').onclick = () => selectSite(state.site + 1);
+$('ghost').onchange = (e) => {
+  state.ghost = e.target.checked;
+  showGhosts(state.ghost);
+};
 
 // ---------------------------------------------------------------- animation
 const clock = new THREE.Clock();

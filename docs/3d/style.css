@@ -37,6 +37,9 @@ select { width: 100%; }
 select option { background: #20120c; }
 .row { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
 .row b { font-weight: 600; font-variant-numeric: tabular-nums; }
+label.check { display: flex; gap: 6px; align-items: center; color: var(--muted); margin-top: 4px; cursor: pointer; }
+.legend { display: flex; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 11px; margin-top: 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 .note { color: var(--muted); font-size: 11px; margin-top: 10px; }
 .note a { color: var(--accent); }
 .hint { color: var(--muted); font-size: 11px; margin-top: 6px; }
