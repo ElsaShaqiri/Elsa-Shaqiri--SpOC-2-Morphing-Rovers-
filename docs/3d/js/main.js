@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { followRover, setCam } from './cameras.js';
 import { data, run, state } from './data.js';
+import { updateDust } from './dust.js';
 import { drawForms, showForm } from './forms.js';
 import { updateHologram } from './hologram.js';
 import { buildMarkers, spinCrystal } from './markers.js';
@@ -98,7 +99,8 @@ function frame() {
       }
     }
     const p = pose(r, state.t);
-    placeRover(p, dt, snap);
+    const moved = placeRover(p, dt, snap);
+    updateDust(dt, dt > 0 ? moved / dt : 0);
     updateHologram(p, dt, seconds, snap);
     showForm(p.form);
     showDriven(state.t);
