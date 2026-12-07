@@ -5,6 +5,7 @@ Run:  python -m unittest discover -s tests -v
 """
 from __future__ import annotations
 
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -18,6 +19,7 @@ from rovers.chromosome import N_MASK_PARAMS, Chromosome  # noqa: E402
 from rovers.controller import assemble, build_controller  # noqa: E402
 from rovers.masks import fit_masks, make_windows, velocity  # noqa: E402
 from rovers.official import ROOT, load, run_scenario  # noqa: E402
+from rovers.terrain import sample_all, segment_patches  # noqa: E402
 
 
 class TestChromosome(unittest.TestCase):
@@ -127,6 +129,46 @@ class TestControllerWeights(unittest.TestCase):
         np.testing.assert_array_equal(c.masks, masks)
         for name in self.UNUSED:
             self.assertFalse(np.any(c[name]), name)
+
+
+
+class TestTerrainSampling(unittest.TestCase):
+    """Stage 2a: equally spaced patches along each start -> sample segment."""
+
+    SPACING = 150.0   # coarse, so the tests stay fast
+
+    class SerialEvaluator:
+        def map(self, fn, tasks):
+            return [fn(t) for t in tasks]
+
+    def segment(self, map_id: int, scenario_id: int):
+        mod = load()
+        start, goal = mod.SCENARIO_POSITIONS[map_id][scenario_id].double().view(2, 2)
+        return mod, start, goal
+
+    def test_patch_count_is_floor_of_length_over_spacing_plus_one(self):
+        for map_id, scenario_id in ((0, 0), (3, 1), (5, 4)):
+            with self.subTest(map=map_id, scenario=scenario_id):
+                _, start, goal = self.segment(map_id, scenario_id)
+                length = float((goal - start).norm())
+                patches = segment_patches(map_id, scenario_id, self.SPACING)
+                self.assertEqual(len(patches), int(length // self.SPACING) + 1)
+                self.assertEqual(patches.shape[1], 121)
+
+    def test_first_patch_is_the_official_view_at_the_start(self):
+        mod, start, goal = self.segment(2, 3)
+        delta = goal - start
+        heading = math.atan2(float(delta[1]), float(delta[0]))
+        _, view = mod.udp.env.extract_local_view(start.float(), heading, 2)
+        np.testing.assert_array_equal(segment_patches(2, 3, self.SPACING)[0], view.flatten().numpy())
+
+    def test_owners_number_the_30_scenarios_in_order(self):
+        patches, owner = sample_all(self.SPACING, evaluator=self.SerialEvaluator())
+        self.assertEqual(len(patches), len(owner))
+        self.assertEqual(sorted(set(owner.tolist())), list(range(30)))
+        self.assertTrue(np.all(np.diff(owner) >= 0))
+        first = segment_patches(0, 0, self.SPACING)
+        np.testing.assert_array_equal(patches[owner == 0], first)
 
 
 if __name__ == "__main__":
