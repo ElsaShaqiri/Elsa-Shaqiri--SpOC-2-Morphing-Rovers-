@@ -20,7 +20,8 @@ How the score came down, every number checked with ESA's unmodified `udp.fitness
 | 7 (`final.py legs`) | up to 6 legs per route + a morph threshold per scenario ([ADR-003](docs/ADR-003-curved-routes.md)) | **1.640** | 14 min |
 
 Stages 1-3 alone already beat generic black-box optimisers: given 100 evaluations each, the best of them
-reaches 2.54 after 7 minutes (see [Results](#4-results)).
+reaches 2.54 after 7 minutes, while stages 1-3 reach 2.06 in 72 s. Stages 4-7 (dashed line) then bring the
+score to **1.64** in about 80 more minutes (see [Results](#4-results)). Time is on a log scale.
 
 ![Best fitness vs. computing time](results/convergence.png)
 
@@ -164,9 +165,11 @@ evaluations decides the speed**, and decomposition cuts it by orders of magnitud
 
 ## 4. Results
 
-All numbers are ESA's official fitness, computed locally (lower is better). Every method used the same
-11-process worker pool, and pool start-up is excluded for all of them. "Ours" includes terrain sampling,
-clustering and refinement.
+All numbers are ESA's official fitness, computed locally (lower is better). The first five rows compare
+the methods at a small, equal budget: every method used the same 11-process worker pool, and pool start-up
+is excluded for all of them. "Ours, stages 1-3" includes terrain sampling, clustering and refinement. The
+last row is the whole pipeline: stages 4-7 search with our batched simulator, and each stage's result is
+checked with the official code.
 
 | Method | Variables searched | Official evaluations | Wall-clock | Best fitness |
 |---|---|---|---|---|
@@ -174,10 +177,12 @@ clustering and refinement.
 | Random search | 19 133 | 100 | 430 s | 9.071 |
 | (1+1)-ES, full chromosome (from ESA's example) | 19 126 | 100 | 475 s | 5.399 |
 | (1+1)-ES, masks only (with our controller) | 484 | 100 | 419 s | 2.538 |
-| **Ours: decomposition + Lloyd + simulator-in-the-loop Lloyd** | structured | **13** | **72 s** | **2.063** |
+| **Ours, stages 1-3: decomposition + Lloyd + simulator-in-the-loop Lloyd** | structured | **13** | **72 s** | **2.063** |
+| **Ours, stages 1-7 (final): + CMA-ES on the forms, heading offsets, legs** | structured | 13 + batched-simulator search | 81 min | **1.640** |
 
-Our rover reaches **28 of the 30 samples**. The two misses are the two longest routes (about 3 500 px),
-where it runs out of its 500 steps with 33% and 12% of the distance left.
+After stages 1-3 the rover reaches **28 of the 30 samples**. The two misses are the two longest routes
+(about 3 500 px), where it runs out of its 500 steps with 33% and 12% of the distance left. The final rover
+also reaches 28; its two misses are marked * in the per-scenario table below.
 
 Even a black-box search in the *same reduced space* as ours (masks only, our controller) is clearly
 behind after 8x more simulations. That isolates the value of the clustering algorithm itself, not just
@@ -226,14 +231,21 @@ Details: [results/cmaes_seeds.md](results/cmaes_seeds.md).
 
 ![stage 4 with three seeds](results/cmaes_convergence.png)
 
-Per-scenario scores are in [results/summary.json](results/summary.json). The four forms and the 30
-trajectories, drawn with ESA's own plotting code:
+The 30 trajectories of the final rover (fitness 1.6396), drawn with ESA's own plotting code. Blue is the
+start, the red diamond the sample, orange where the rover stopped: in the two missed scenarios (map 2
+scenario 1, map 3 scenario 3) it stops short of the sample. The routes bend where a stage-7 leg changes
+heading. Per-scenario legs and scores: [results/solution_legs_summary.json](results/solution_legs_summary.json).
+
+![trajectories of the final rover](results/trajectories_final.png)
+
+The four forms after stage 3 (fitness 2.063; per-scenario scores in [results/summary.json](results/summary.json),
+trajectories in [results/trajectories.png](results/trajectories.png)):
 
 ![rover forms](results/forms.png)
-![trajectories](results/trajectories.png)
 
-The four forms after stage 4 (fitness 2.031). CMA-ES keeps the slopes of forms 2 and 3 but gives up the
-smoothness that clustering produced, most visibly in form 1. The trajectories are in
+The four forms after stage 4 (fitness 2.031). Stages 5-7 keep them, so these are also the forms of the
+final rover. CMA-ES keeps the slopes of forms 2 and 3 but gives up the smoothness that clustering produced,
+most visibly in form 1. The stage-4 trajectories are in
 [results/trajectories_cmaes.png](results/trajectories_cmaes.png).
 
 ![rover forms after stage 4](results/forms_cmaes.png)
@@ -293,9 +305,10 @@ python scripts/make_submission.py results/solution_final.npy --name final --out 
 python benchmarks/plot_cmaes.py        # table + chart of the seed runs in results/cmaes_seeds/
 python -m unittest discover -s tests -v   # also runs on GitHub Actions (Linux + Windows) after every push
 python benchmarks/compare.py --evals 100   # optional, ~25 min: black-box baselines + chart
-python benchmarks/compare.py --plot-only   # redraw the chart from results/benchmark.json
+python benchmarks/compare.py --plot-only   # redraw the chart (benchmark.json + stage summaries)
 python benchmarks/plot_solution.py         # optional: forms + trajectories figures
 python benchmarks/plot_solution.py results/solution_cmaes.npy   # the same for the stage-4 solution
+python benchmarks/plot_solution.py results/solution_final.npy   # and for the final rover
 python benchmarks/compare_solutions.py     # optional: stage 3 against stage 4, scenario by scenario
 python benchmarks/timing.py               # optional, ~5 min: cost of one evaluation per evaluator
 ```

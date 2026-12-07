@@ -12,6 +12,8 @@ and each black-box method gets the same budget of official evaluations.
 
 Usage:  python benchmarks/compare.py --evals 100       (run solve.py first)
 Writes results/benchmark.json, results/benchmark.md and results/convergence.png.
+If stages 4-7 have been run (improve.py, final.py), the chart continues our line with them,
+read from their results/solution_*_summary.json files.
 """
 from __future__ import annotations
 
@@ -80,6 +82,37 @@ def ours_trace() -> tuple[list[tuple[float, float]], dict]:
     return out, summary
 
 
+Trace = list[tuple[float, float]]  # (seconds, best fitness so far)
+
+
+def pipeline_trace(start: tuple[float, float]) -> tuple[Trace, list[tuple[str, float, float]]] | None:
+    """Stages 4-7 after solve.py, from their summaries: (seconds since the start of ours, best fitness).
+
+    ``start`` is the last point of ours (stage 3). Also returns (label, start, end) of each stage in seconds.
+    Returns None if a stage has not been run yet.
+    """
+    names = ["solution_cmaes", "solution_offsets", "solution_cycle", "solution_legs"]
+    paths = [RESULTS / f"{name}_summary.json" for name in names]
+    if not all(p.exists() for p in paths):
+        return None
+    cmaes, offsets, cycle, legs = (json.loads(p.read_text()) for p in paths)
+    t, best = start
+    out = [(t, best)]
+    for dt, f in cmaes["trace"]:  # stage 4, improve.py
+        if 0 < dt and f < best:
+            best = f
+            out.append((t + dt, best))
+    stages = [("4: CMA-ES on the forms", t, t + cmaes["search_seconds"])]
+    t += cmaes["search_seconds"]
+    labels = ("5: heading offsets", "6: forms <-> offsets", "7: legs")
+    for label, summary in zip(labels, (offsets, cycle, legs), strict=True):  # final.py; one point per stage
+        stages.append((label, t, t + summary["search_seconds"]))
+        t += summary["search_seconds"]
+        best = min(best, summary["fitness"])
+        out.append((t, best))
+    return out, stages
+
+
 def plot(traces: dict[str, list[tuple[float, float]]], example: float, path: Path) -> None:
     import matplotlib
 
@@ -88,7 +121,7 @@ def plot(traces: dict[str, list[tuple[float, float]]], example: float, path: Pat
 
     surface, ink, ink2, muted, grid = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#e6e5e1"
     colours = {"ours": "#2a78d6", "es-masks": "#eb6834", "es-full": "#1baf7a", "random-search": "#eda100"}
-    labels = {"ours": "Ours (decomposition + Lloyd)", "es-masks": "(1+1)-ES, masks only (484 vars)",
+    labels = {"ours": "Ours, stages 1-3 (solve.py)", "es-masks": "(1+1)-ES, masks only (484 vars)",
               "es-full": "(1+1)-ES, full vector (19 126 vars)", "random-search": "Random search (19 133 vars)"}
 
     fig, ax = plt.subplots(figsize=(9, 5.2), dpi=150, facecolor=surface)
@@ -101,23 +134,45 @@ def plot(traces: dict[str, list[tuple[float, float]]], example: float, path: Pat
     ax.grid(axis="y", color=grid, linewidth=0.8)
     ax.set_axisbelow(True)
 
+    # Time on a log axis: stages 1-3 take about a minute, the whole pipeline about 80 minutes.
+    ax.set_xscale("log")
+    ticks = {5: "5 s", 10: "10 s", 30: "30 s", 60: "1 min", 120: "2 min", 300: "5 min", 600: "10 min",
+             1800: "30 min", 3600: "1 h", 7200: "2 h"}
+    ax.set_xticks(list(ticks), list(ticks.values()))
+    ax.minorticks_off()
+    on_left = ax.get_yaxis_transform()  # x in axes fractions, y in fitness
     ax.axhline(example, color=muted, linewidth=1.2, linestyle=(0, (4, 3)))
-    ax.text(0, example, " ESA example rover", color=ink2, fontsize=9, va="bottom")
+    ax.text(0, example, " ESA example rover", color=ink2, fontsize=9, va="bottom", transform=on_left)
     ax.axhline(1.0, color=muted, linewidth=1.2, linestyle=(0, (1, 2)))
-    ax.text(0, 1.0, " theoretical optimum (straight line at top speed)", color=ink2, fontsize=9, va="bottom")
+    ax.text(0, 1.0, " theoretical optimum (straight line at top speed)", color=ink2, fontsize=9, va="bottom",
+            transform=on_left)
 
+    def draw(trace, colour, label, linestyle="-", above=False):
+        t, f = zip(*trace, strict=True)
+        ax.step(t, f, where="post", color=colour, linewidth=2, linestyle=linestyle, label=label)
+        ax.plot([t[-1]], [f[-1]], "o", color=colour, markersize=8, markeredgecolor=surface, markeredgewidth=2)
+        ax.annotate(f"{f[-1]:.2f}", (t[-1], f[-1]), xytext=(0, 9) if above else (6, 0),
+                    textcoords="offset points", color=ink, fontsize=9, va="bottom" if above else "center",
+                    ha="center" if above else "left")
+
+    full = pipeline_trace(traces["ours"][-1]) if "ours" in traces else None
     for name in ("random-search", "es-full", "es-masks", "ours"):
-        if name not in traces:
-            continue
-        t, f = zip(*traces[name], strict=True)
-        ax.step(t, f, where="post", color=colours[name], linewidth=2, label=labels[name])
-        ax.plot([t[-1]], [f[-1]], "o", color=colours[name], markersize=8, markeredgecolor=surface,
-                markeredgewidth=2)
-        ax.annotate(f"{f[-1]:.2f}", (t[-1], f[-1]), xytext=(6, 0), textcoords="offset points",
-                    color=ink, fontsize=9, va="center")
+        if name in traces:
+            draw(traces[name], colours[name], labels[name], above=name == "ours" and full is not None)
+    if full is not None:
+        trace, stages = full
+        draw(trace, colours["ours"], "Ours, stages 4-7 (improve.py, final.py)", linestyle=(0, (5, 2)))
+        # Name the stages that move the score, under the line: stage 4 improves gradually (label in the
+        # middle of its time span), stages 5 and 7 in one step at their end. Stage 6 barely moves it.
+        for label, t0, t1 in stages:
+            if not label.startswith("6"):
+                f_after = min(f for t, f in trace if t <= t1)
+                x = (t0 * t1) ** 0.5 if label.startswith("4") else t1
+                ax.text(x, f_after - 0.1, label, color=ink2, fontsize=8, ha="center", va="top")
 
-    ax.set_xlabel("wall-clock time (s, 11 worker processes, pool start-up excluded)", color=ink2, fontsize=9)
+    ax.set_xlabel("wall-clock time, log scale (pool start-up excluded)", color=ink2, fontsize=9)
     ax.set_ylabel("best fitness so far (lower is better)", color=ink2, fontsize=9)
+    ax.set_xlim(3, 9000 if full is not None else 700)
     ax.set_ylim(0.8, max(example, max(f for tr in traces.values() for _, f in tr[:1])) * 1.08)
     ax.set_title("Morphing Rovers: best official fitness vs. computing time", color=ink, fontsize=12,
                  loc="left", pad=12)
