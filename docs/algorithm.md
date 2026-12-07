@@ -132,3 +132,66 @@ patches, and that clustering recovers planted clusters.
 So a full run costs O(R · I · 150 · n · d) with I ≤ 30 iterations, linear in the number of patches, and no
 simulation at all. On the 8 262 patches it takes about 35 s. That is the step that turns "search 484
 numbers with a 12-second simulator" into an ordinary clustering problem.
+
+## Stage 3: Lloyd with the simulator in the loop (`refine.py`)
+
+**Why stage 2 is not the end.** Stage 2 assumes that each window drives in its fastest form. The real rover
+cannot: it picks the form on the patch it is *leaving* (one step before using it), and after a morph it is
+locked for 9 steps, which do not line up with the fixed windows. So the terrain each form really drives on
+is not the terrain it was fitted to.
+
+**Idea.** Keep Lloyd's two steps, but let ESA's simulator do the assignment. Running the 30 scenarios with
+a logging rover (`record_scenario`) gives, for every step t, the patch `T_t`, the form `m_t` in use and its
+velocity factor `ν_t`. The update then refits each form to the steps it actually drove:
+
+```
+F_i* = argmin_F  sum_{t: m_t = i}  ν_t / V(F, T_t)
+```
+
+`ν_t` is the distance step t covered (in units of `v_max`), so `ν_t / V(F, T_t)` is the time form F would need
+for the same distance: the sum is a first-order model of the total time, with the switching decisions held
+fixed.
+
+**Algorithm.**
+
+```
+refine(F, iterations I):
+    f, log = simulate(F)                              # official fitness and per-step log
+    repeat up to I times:
+        for each form i used on at least 5 steps:    # update (assignment = the log)
+            G = 200 Adam steps on sum_{t: m_t = i} ν_t / V(G, T_t), from F_i, kept inside the bounds
+            F*_i = G if it lowers that sum, else F_i
+        candidates = F + η (F* - F)  for η in {1, 1/2, 1/4}
+        scores, logs = simulate(candidates)           # one batch on the worker pool
+        best = argmin scores
+        if scores[best] >= f: stop                    # no step size helps
+        F, f, log = candidates[best], scores[best], logs[best]
+    return F, f
+```
+
+**Why the line search.** Changing the forms changes the switching decisions, so the model is only accurate
+near the current forms and a full step (η = 1) can overshoot. In the run in the README, η = 1 was never the
+best step: the iterations accepted η = 1/2, 1/2 and 1/4, and the fourth stopped.
+
+**Guarantees.**
+
+- *Monotone.* A candidate is accepted only if its **official** fitness is lower than the current one, so
+  the sequence of accepted fitness values is strictly decreasing.
+- *Never worse than stage 2.* The first value is the official fitness of the stage-2 forms, and every
+  later one is lower.
+- *Terminates.* At most I iterations (10 by default). In practice it stops earlier, when no step size helps.
+
+`tests/test_refine.py` checks the first two with a stand-in evaluator, and that the update makes each form
+faster on the steps it drove while forms used fewer than 5 times are left alone.
+
+**Cost.** The cost is counted in simulations of all 30 scenarios, because one costs 12-21 s in one process
+(about 3.5 s on 11 processes), far more than the update:
+
+```
+simulations = 1 + 3 · (iterations run)
+```
+
+The run in the README ran 4 iterations: 1 + 3 · 4 = 13 simulations, about 50 s on the worker pool. The
+update is O(200 · steps · d) per iteration, under a second. With stages 1 and 2, the whole of `solve.py`
+reaches 2.063 in about 2 minutes. A black-box search of the same 484 numbers needs far more simulations
+and is still behind (README, section 4).
