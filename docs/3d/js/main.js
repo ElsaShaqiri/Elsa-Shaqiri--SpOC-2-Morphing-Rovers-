@@ -8,6 +8,7 @@ import { drawForms, showForm } from './forms.js';
 import { updateHologram } from './hologram.js';
 import { buildMarkers, spinCrystal } from './markers.js';
 import { updateMoons } from './moons.js';
+import { buildRocks } from './rocks.js';
 import { buildRoutes, showDriven, showGhosts } from './routes.js';
 import { placeRover, pose } from './rover.js';
 import { camera, controls, renderer, scene } from './scene.js';
@@ -64,6 +65,7 @@ async function selectSite(k) {
   }
   buildMarkers(sc);
   buildRoutes();
+  buildRocks();
   drawForms();
   const r = run();
   $('scrub').max = r.x.length - 1;
