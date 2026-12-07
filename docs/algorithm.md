@@ -63,3 +63,72 @@ the steering is exact pure pursuit and that the rest of the network stays at zer
 
 **What it buys.** The terrain the rover will cross no longer depends on the masks; it is fixed by geometry.
 That separates the 19 133-variable problem into a steering part (solved here) and a 484-variable mask part.
+
+## Stage 2: the forms by clustering (`terrain.py`, `masks.py`)
+
+**Input.** After stage 1 the route of every scenario is (almost) the segment `p0 → g`. `sample_all` takes
+the 11 x 11 patch under the rover every `s = 6` px along each segment, rotated to the heading, with ESA's own
+`extract_local_view`: `floor(d0 / s) + 1` patches per scenario, n = 8 262 in total. Equal spacing matters:
+crossing a stretch of length `s` takes `s / (v_max · V)`, so the mean of `1 / V` over the patches is
+proportional to the total driving time.
+
+**Objective.** Choose k = 4 forms that minimise
+
+```
+J(F1..Fk) = (1/n) · sum_j  1 / V(F_a(j), T_j)          (1.0 = top speed on every patch)
+```
+
+where `a(j)` is the form that serves patch j. With `a(j) = argmax_i V(F_i, T_j)` this is k-means with the
+time `1 / V` in place of the squared distance. The rover cannot change form for 9 steps after a morph, so the
+patches are grouped into **windows** of `w = 10` consecutive patches of the same segment, and all patches of
+a window share one form.
+
+**Algorithm (Lloyd with k-means++ seeding).**
+
+```
+fit_masks(T[1..n], k, windows W, restarts R):
+    best = none
+    repeat R times:
+        F = kmeans_pp(T, k)                 # first centre uniform; each next one sampled with
+                                            # probability ∝ (1/max_i V(F_i, T_j) - 1)^2
+        J_old = J(F)
+        repeat up to 30 times:
+            for each window w:              # assignment
+                a(w) = argmin_i  sum_{j in w} 1 / V(F_i, T_j)
+            for each form i:                # update
+                C = patches with a(j) = i
+                if C is empty: F_i = the slowest patch;  continue
+                G = 150 Adam steps on mean_{T in C} 1/V(G, T), from the mean of C, kept inside the bounds
+                if cost(G, C) < cost(F_i, C):  F_i = G
+            if J_old - J(F) < 1e-4: stop
+            J_old = J(F)
+        keep F if J(F) < J(best)
+    return best, forms ordered by use (form 0 = most used: the rover starts in form 0)
+```
+
+**Why it converges.** Write `J(F, a)` for the cost with forms F and assignment a.
+
+1. *Assignment never increases J.* For fixed forms, each window independently takes the form with the
+   smallest total time, which minimises its share of `J(F, ·)`; windows do not interact.
+2. *Update never increases J.* A form is replaced only if the new form serves its own cluster faster, so
+   `J(F', a) ≤ J(F, a)` with the assignment held fixed. The next assignment step can only lower it further.
+   A form with an empty cluster serves no patch, so moving it changes nothing until it wins some window,
+   which it does only if that lowers the cost.
+3. *J is bounded below:* `V ≤ 1`, so `J ≥ 1`.
+
+A non-increasing sequence that is bounded below converges, so the stopping rule `J_old - J < 10^-4` is
+reached after finitely many iterations. As with every k-means, the limit is a local minimum, which is why
+the best of R = 4 k-means++ restarts is kept. `tests/test_stage2.py` checks steps 1 and 2 on synthetic
+patches, and that clustering recovers planted clusters.
+
+**Cost.** One `V(F, T)` is O(d) with d = 121.
+
+| Step | Cost per iteration |
+|---|---|
+| assignment (all forms x all patches, window sums) | O(n · k · d) |
+| update (150 gradient steps over each cluster; clusters partition the patches) | O(150 · n · d) |
+| k-means++ seeding (once per restart) | O(n · k² · d) |
+
+So a full run costs O(R · I · 150 · n · d) with I ≤ 30 iterations, linear in the number of patches, and no
+simulation at all. On the 8 262 patches it takes about 35 s. That is the step that turns "search 484
+numbers with a 12-second simulator" into an ordinary clustering problem.
