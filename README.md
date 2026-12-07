@@ -27,6 +27,7 @@ score to **1.64** in about 80 more minutes (see [Results](#4-results)). Time is 
 
 **Contents:**
 [3D viewer](#3d-viewer-the-rover-on-mars) ·
+[Përmbledhje në shqip](#përmbledhje-në-shqip) ·
 [1. The problem](#1-the-problem-in-one-paragraph) ·
 [2. The algorithm](#2-the-algorithm) ·
 [3. Why this algorithm](#3-why-this-algorithm-and-not-another) ·
@@ -61,6 +62,33 @@ height maps. Every step comes from ESA's own simulator (`scripts/export_viz.py` 
   mini-map, cameras), with three.js from jsDelivr.
 
 ---
+
+## Përmbledhje në shqip
+
+**Problemi.** Një rover i vetëm dërgohet në 30 vende ulje në 6 harta lartësish të ngjashme me Marsin dhe
+duhet të arrijë mostrën në secilin brenda 500 hapave kohorë. Roveri mund të ndryshojë mes **4 formave**
+(maska 11 x 11) dhe është i shpejtë aty ku terreni nën të i ngjan maskës. Një **rrjet neural** e drejton
+dhe vendos kur të ndryshojë formë. Vektori i vendimit ka **19 133 ndryshore**. Rezultati është mesatarja
+e `(T / T_min) * (1 + d / d0)` mbi 30 skenarët: sa më i ulët aq më mirë, 1.0 është optimumi teorik.
+
+**Algoritmi.** Në vend që të kërkojmë verbërisht në 19 133 dimensione, problemi ndahet në pjesë:
+
+- **Faza 1: drejtimi pa kërkim, O(1).** Katër pesha të rrjetit e çojnë këndin drejt mostrës te dalja e drejtimit:
+  roveri kthehet nga mostra dhe ecën drejt. Të gjitha peshat e tjera janë zero.
+- **Faza 2: format me grupim (Lloyd / k-means).** Merren pjesët e terrenit përgjatë 30 rrugëve dhe grupohen në 4
+  grupe; çdo formë është qendra e një grupi.
+- **Faza 3: Lloyd me simulatorin në lak.** Format përmirësohen me terrenin që roveri sheh vërtet:
+  **2.063 me vetëm 13 vlerësime, në 72 s**.
+- **Faza 4: CMA-ES i ndashëm** mbi format, me një simulator tonin që vlerëson shumë rovera njëherësh: 2.031.
+- **Fazat 5-6: rrugë të lakuara**: çdo skenar merr një kënd shmangieje, të futur në rrjet; roveri anashkalon
+  terrenin e vështirë: 1.810. Ideja e këndeve për skenar vjen nga ekipi ML Actonauts.
+- **Faza 7: rrugë me disa pjesë**: deri në 6 pjesë për rrugë dhe një prag ndryshimi forme për skenar:
+  **1.6396**.
+
+**Rezultati.** Fitness zyrtar **1.6396**, i kontrolluar me kodin origjinal të ESA-s (`udp.fitness`).
+Roveri shembull i ESA-s merr 7.98, hyrja më e mirë në renditjen publike 1.856. Me të njëjtin buxhet prej
+100 vlerësimesh, optimizuesit e përgjithshëm (kërkim i rastësishëm, (1+1)-ES) arrijnë më së miri 2.54.
+Roveri arrin 28 nga 30 mostrat. Rruga e çdo skenari mund të shihet në [shikuesin 3D](https://elsashaqiri.github.io/Elsa-Shaqiri--SpOC-2-Morphing-Rovers-/3d/).
 
 ## 1. The problem in one paragraph
 
