@@ -445,6 +445,7 @@ docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
 docs/ADR-003-...md          stages 5-7: curved routes and per-scenario thresholds wired into the network
 docs/reproduce.md           command, expected number and run time for every file in results/
+docs/algorithm.md           each stage stated precisely: construction, correctness, cost
 docs/3d/                    the 3D viewer (GitHub Pages): index.html, style.css, js/ (one ES module per part),
                             data.json (written by scripts/export_viz.py) and three preview images
 .github/workflows/tests.yml lints the code (ruff) and runs the unit tests on Linux and Windows on every push
