@@ -105,6 +105,7 @@ which takes **12–21 s** with ESA's code in one process, depending on the rover
 Reading the simulator showed that the problem is not really a 19 133-dimensional black box. It splits
 into three sub-problems, each with a classic algorithm (`rovers/`). Stages 1-3 solve them and reach 2.063
 with 13 simulations; stages 4-7 then refine that solution to the final **1.6396**.
+Each stage stated precisely, with pseudocode, proofs and costs: [docs/algorithm.md](docs/algorithm.md).
 
 ### Stage 1: steering by construction (no search, O(1)) - `controller.py`
 The network's input already contains the bearing to the target, `s[2] = bearing / pi`. With Hardtanh
