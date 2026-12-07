@@ -16,6 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("make_submission", ROOT / "scripts" / "make_submission.py")
 ms = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ms)
+_spec = importlib.util.spec_from_file_location("check_solution", ROOT / "scripts" / "check_solution.py")
+cs = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(cs)
 
 
 class TestSubmission(unittest.TestCase):
@@ -54,6 +57,21 @@ class TestSubmission(unittest.TestCase):
         np.testing.assert_array_equal(np.array(entry["decisionVector"]), final)
         self.assertEqual(ms.check_vector(final).shape, final.shape)
         self.assertIn("udp.fitness: 1.639644", entry["description"])
+
+
+class TestCheckReport(unittest.TestCase):
+    rows = [(0, 0, 1.2, 0.0), (1, 0, 1.8, 0.13), (3, 1, 2.7, 0.0), (5, 0, 1.5, 0.0)]
+
+    def test_counts_the_missed_samples(self):
+        lines = cs.report(self.rows, worst=2)
+        self.assertEqual(lines[0], "Samples reached: 3 / 4")
+        self.assertEqual(sum("missed:" in line for line in lines), 1)
+        self.assertIn("map 1 scenario 0, d/d0 = 0.130", lines[1])
+
+    def test_lists_the_worst_scenarios_first(self):
+        lines = cs.report(self.rows, worst=2)
+        worst = lines[lines.index("Worst 2 scenarios:") + 1:]
+        self.assertEqual(worst, ["  map 3 scenario 1: 2.7000", "  map 1 scenario 0: 1.8000"])
 
 
 if __name__ == "__main__":

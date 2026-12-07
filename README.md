@@ -338,6 +338,7 @@ python final.py offsets                # stage 5 -> results/solution_offsets.npy
 python final.py cycle                  # stage 6, ~35 min -> results/solution_cycle.npy (+ _summary.json)
 python final.py legs                   # stage 7, ~14 min -> results/solution_legs.npy (+ _summary.json)
 cp results/solution_legs.npy results/solution_final.npy   # the final solution, 1.6396
+python scripts/check_solution.py results/solution_final.npy --expect 1.6396   # bounds, score, missed samples
 python scripts/make_submission.py results/solution_final.npy --name final --out results/submission_final.json
 python benchmarks/plot_cmaes.py        # table + chart of the seed runs in results/cmaes_seeds/
 python -m unittest discover -s tests -v   # also runs on GitHub Actions (Linux + Windows) after every push
@@ -380,6 +381,7 @@ improve.py                  runs stage 4 from a saved solution and verifies the 
 final.py                    runs stage 5 (offset scan), stage 6 (forms <-> offsets cycle) and stage 7
                             (legs) from a saved solution and verifies the result officially
 scripts/make_submission.py  checks a solution (bounds, official score) and writes the optimize.esa.int JSON
+scripts/check_solution.py   bounds, official score, missed samples and worst scenarios of a solution
 scripts/export_viz.py       records every step of every scenario with ESA's udp.pretty -> docs/3d/data.json
 benchmarks/compare.py       random search, (1+1)-ES on full vector and on masks, convergence chart
 benchmarks/plot_solution.py ESA's plots for a solution
