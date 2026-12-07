@@ -353,6 +353,14 @@ Up to about 10 000 patches the time stays near 1 s: it is set by the fixed cost 
 goes from 4.2 s to 15.9 s (x3.8). So at the size of the real problem (8 262 patches) the clustering is
 nowhere near its linear limit; finer sampling would cost little (`results/scaling.md`).
 
+Does the k-means++ seeding matter? `benchmarks/seeding.py` runs Lloyd from 10 k-means++ and 10 uniformly
+random starts on the real patches (`results/seeding.md`). The final cost is practically the same: mean
+J = 1.9137 with k-means++ and 1.9144 with uniform starts, all 20 runs within 1.9109-1.9213. k-means++
+converges in fewer iterations (11.2 against 14.1 on average) and its worst run is a little better, but it
+does not find better forms; uniform starts even end marginally lower in 6 of the 10 seeds. On this
+problem the objective has few distinct local minima, and Lloyd reaches them from almost any start. The
+restarts (best of 4) matter more than the seeding.
+
 ### Cost of one evaluation
 
 Measured with `benchmarks/timing.py` (best of 3 runs; [results/timing.md](results/timing.md)):
@@ -405,6 +413,7 @@ python benchmarks/compare_solutions.py     # optional: stage 3 against stage 4, 
 python benchmarks/compare_solutions.py results/solution.npy results/solution_final.npy   # stage 3 against final
 python benchmarks/timing.py               # optional, ~5 min: cost of one evaluation per evaluator
 python benchmarks/scaling.py              # optional, ~3 min: time of one Lloyd iteration against n
+python benchmarks/seeding.py              # optional, ~4 min: k-means++ against uniform seeding
 ```
 
 The expected number and run time of every file in `results/` are listed in
