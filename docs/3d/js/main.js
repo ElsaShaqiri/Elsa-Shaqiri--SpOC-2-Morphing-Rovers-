@@ -11,6 +11,7 @@ import { placeRover, pose } from './rover.js';
 import { camera, controls, renderer, scene } from './scene.js';
 import { sky, updateSky } from './sky.js';
 import { buildTerrain, heightAt, loadHeights, terrain, toMap } from './terrain.js';
+import { updateTelemetry } from './telemetry.js';
 import { $, setText, showLoading } from './util.js';
 
 showLoading('');   // data.json is in
@@ -94,6 +95,7 @@ function frame() {
     const p = pose(r, state.t);
     placeRover(p, dt, snap);
     showDriven(state.t);
+    updateTelemetry(p);
     setText('stepLabel', `step ${p.k} / ${last}`);
     if (state.playing) $('scrub').value = state.t;
     snap = false;
