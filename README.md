@@ -369,6 +369,7 @@ git clone https://github.com/ElsaShaqiri/Elsa-Shaqiri--SpOC-2-Morphing-Rovers-.g
 cd Elsa-Shaqiri--SpOC-2-Morphing-Rovers-
 python -m venv .venv && .venv/Scripts/activate        # Windows (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+# or, for the exact versions the results were made with: pip install -r requirements-lock.txt (same index)
 pip install -e .                       # optional: makes "import rovers" work from any folder
 python scripts/fetch_challenge.py      # downloads ESA's evaluation code + maps (pinned commit)
 python solve.py                        # ~2 min -> results/solution.npy, results/summary.json
@@ -405,6 +406,7 @@ gives 1.6396 (`results/solution.npy` is the stage-3 solution, 2.063).
 
 ```
 pyproject.toml              package metadata, dependencies and lint settings
+requirements.txt            minimum versions; requirements-lock.txt: the exact versions the results were made with
 solve.py                    stages 1-3 + official verification (stages 4-7: improve.py, final.py)
 rovers/official.py          loads ESA's unmodified code; parallel evaluator (30 scenarios over N processes)
 rovers/chromosome.py        named views into the 19 133-element vector (layout read from ESA's network)
@@ -442,6 +444,7 @@ tests/test_viz_data.py      the 3D viewer's data: complete, at most 11 px per st
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
 docs/ADR-003-...md          stages 5-7: curved routes and per-scenario thresholds wired into the network
+docs/reproduce.md           command, expected number and run time for every file in results/
 docs/3d/                    the 3D viewer (GitHub Pages): index.html, style.css, js/ (one ES module per part),
                             data.json (written by scripts/export_viz.py) and three preview images
 .github/workflows/tests.yml lints the code (ruff) and runs the unit tests on Linux and Windows on every push
