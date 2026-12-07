@@ -7,3 +7,6 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# run_all.py writes a full run here; the committed results stay in results/
+results/run_all/

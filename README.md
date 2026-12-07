@@ -372,6 +372,8 @@ pip install -r requirements.txt --extra-index-url https://download.pytorch.org/w
 # or, for the exact versions the results were made with: pip install -r requirements-lock.txt (same index)
 pip install -e .                       # optional: makes "import rovers" work from any folder
 python scripts/fetch_challenge.py      # downloads ESA's evaluation code + maps (pinned commit)
+python run_all.py                      # all stages 1-7 with one command, ~85 min -> results/run_all/
+# or stage by stage (each writes its own file, so you can see what every stage adds):
 python solve.py                        # ~2 min -> results/solution.npy, results/summary.json
 python improve.py --minutes 30         # stage 4, 30 min -> results/solution_cmaes.npy (+ _summary.json)
 python improve.py --generations 100 --seed 2 --out results/cmaes_seeds/solution_seed2.npy   # optional seed check
@@ -408,6 +410,7 @@ gives 1.6396 (`results/solution.npy` is the stage-3 solution, 2.063).
 pyproject.toml              package metadata, dependencies and lint settings
 requirements.txt            minimum versions; requirements-lock.txt: the exact versions the results were made with
 solve.py                    stages 1-3 + official verification (stages 4-7: improve.py, final.py)
+run_all.py                  the whole pipeline, stages 1-7, with one command (files in results/run_all/)
 rovers/official.py          loads ESA's unmodified code; parallel evaluator (30 scenarios over N processes)
 rovers/chromosome.py        named views into the 19 133-element vector (layout read from ESA's network)
 rovers/controller.py        stage 1: analytic pure-pursuit controller

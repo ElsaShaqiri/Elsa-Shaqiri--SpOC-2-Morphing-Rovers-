@@ -7,6 +7,7 @@ other machines will differ. "Fitness" is ESA's official `udp.fitness` (lower is 
 ## The solutions, in pipeline order
 
 Each stage starts from the file of the stage before it (the `--init` default), so run them in this order.
+`python run_all.py` runs the whole chain in one go and writes the same files into `results/run_all/`.
 
 | File | Command | Expected fitness | Time |
 |---|---|---|---|
