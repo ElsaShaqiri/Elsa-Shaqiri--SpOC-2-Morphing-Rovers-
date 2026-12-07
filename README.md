@@ -25,6 +25,29 @@ score to **1.64** in about 80 more minutes (see [Results](#4-results)). Time is 
 
 ![Best fitness vs. computing time](results/convergence.png)
 
+## 3D viewer: the rover on Mars
+
+**[Open the 3D viewer](https://elsashaqiri.github.io/Elsa-Shaqiri--SpOC-2-Morphing-Rovers-/3d/)**
+(GitHub Pages, runs in the browser). The rover of our solution drives its real routes over ESA's Mars
+height maps. Every step comes from ESA's own simulator (`scripts/export_viz.py` records them with
+`udp.pretty`), and the height maps are loaded from ESA's repository, so nothing of ESA's is copied here.
+
+| Behind the rover | The whole route from above | The Martian sky |
+|---|---|---|
+| ![The rover in a canyon, with the hologram of its form](docs/3d/preview-follow.jpg) | ![Top view of a route](docs/3d/preview-top.jpg) | ![Dusk sky with the Sun and the Earth](docs/3d/preview-sky.jpg) |
+
+- Both solutions on all 30 sites: the straight routes of stages 1-3 (2.0628) and the final routes (1.6396);
+  the other solution's route is drawn in pale blue.
+- The route is coloured by the form in use. A hologram above the rover shows that form's 11 × 11 mask and
+  morphs when the rover switches forms. The panel shows the speed factor (how well the form fits the
+  terrain), the distance left, the heading, and each scenario's outcome and score.
+- Cameras: Follow, Free, Top and Sky. The sky is a Martian dusk with a blue sunset, the Earth as an
+  evening star, and Phobos (which rises in the west) and Deimos.
+- To open it locally: `python -m http.server -d docs`, then http://localhost:8000/3d/ (it needs a web
+  server; opening the file directly does not work).
+- Code: `docs/3d/js/`, one small ES module per part (terrain, sky, moons, routes, rover, hologram,
+  mini-map, cameras), with three.js from jsDelivr.
+
 ---
 
 ## 1. The problem in one paragraph
@@ -374,6 +397,8 @@ tests/test_viz_data.py      the 3D viewer's data: complete, at most 11 px per st
 docs/ADR-001-...md          the algorithm decision record
 docs/ADR-002-...md          adding the CMA-ES stage
 docs/ADR-003-...md          stages 5-7: curved routes and per-scenario thresholds wired into the network
+docs/3d/                    the 3D viewer (GitHub Pages): index.html, style.css, js/ (one ES module per part),
+                            data.json (written by scripts/export_viz.py) and three preview images
 .github/workflows/tests.yml lints the code (ruff) and runs the unit tests on Linux and Windows on every push
 results/                    solution.npy, summary.json, solution_cmaes.npy, solution_offsets.npy,
                             solution_cycle.npy and solution_legs.npy (+ summaries); solution_final.npy
