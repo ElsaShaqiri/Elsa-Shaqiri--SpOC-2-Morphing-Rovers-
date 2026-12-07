@@ -10,12 +10,14 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from rovers.chromosome import N_MASK_PARAMS  # noqa: E402
 from rovers.controller import assemble  # noqa: E402
-from rovers.refine import STEP_SIZES, refine  # noqa: E402
+from rovers.masks import CENTRE, CENTRE_MIN, LOWER, UPPER, velocity  # noqa: E402
+from rovers.refine import STEP_SIZES, refine, update_step  # noqa: E402
 
 
 def fake_log(seed: int, steps: int = 60) -> list[tuple]:
@@ -86,6 +88,43 @@ class TestRefineIsMonotone(unittest.TestCase):
         accepted = len(result.history) - 1
         tried = accepted + (1 if accepted < 3 else 0)   # the iteration that stopped it also ran
         self.assertEqual(evaluator.calls, 1 + tried * len(STEP_SIZES))
+
+
+def weighted_time(form: np.ndarray, patches: np.ndarray, nu: np.ndarray) -> float:
+    """sum_t nu_t / V(F, T_t): the time model the update minimises."""
+    v = velocity(torch.as_tensor(form.reshape(1, -1), dtype=torch.float32), torch.as_tensor(patches))[:, 0]
+    return float((torch.as_tensor(nu, dtype=torch.float32) / v).sum())
+
+
+class TestUpdateStep(unittest.TestCase):
+    """One Lloyd update from a simulation log: F_i* = argmin sum_{t: m_t = i} nu_t / V(F, T_t)."""
+
+    def setUp(self):
+        self.masks = start_masks(7)
+        (_, self.patches, self.modes, self.nu), = fake_log(3, steps=120)
+        self.modes[self.modes == 3] = 2     # form 3 is never used ...
+        self.modes[:3] = 1                  # ... and form 1 only 3 times (fewer than 5)
+        self.modes[3:][self.modes[3:] == 1] = 0
+        self.target = update_step(self.masks, [(0.0, self.patches, self.modes, self.nu)], steps=60)
+
+    def test_each_updated_form_drives_its_own_steps_faster(self):
+        for i in (0, 2):
+            chosen = self.modes == i
+            before = weighted_time(self.masks[i], self.patches[chosen], self.nu[chosen])
+            after = weighted_time(self.target[i], self.patches[chosen], self.nu[chosen])
+            self.assertLess(after, before, f"form {i}")
+
+    def test_forms_used_fewer_than_5_times_are_kept(self):
+        np.testing.assert_array_equal(self.target[1], self.masks[1])
+        np.testing.assert_array_equal(self.target[3], self.masks[3])
+
+    def test_updated_forms_stay_inside_the_bounds(self):
+        flat = self.target.reshape(4, -1)
+        self.assertTrue(np.all(flat >= LOWER) and np.all(flat <= UPPER))
+        self.assertTrue(np.all(flat[:, CENTRE] >= CENTRE_MIN))
+
+    def test_the_input_masks_are_not_modified(self):
+        np.testing.assert_array_equal(self.masks, start_masks(7))
 
 
 if __name__ == "__main__":
