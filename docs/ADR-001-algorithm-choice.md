@@ -1,8 +1,27 @@
 # ADR-001: Algorithm for SpOC-2 "Morphing Rovers"
 
-**Status:** Accepted; extended by [ADR-002](ADR-002-cmaes-stage.md) (optional CMA-ES stage)
-**Date:** 2026-11-09
+**Status:** Accepted; extended by [ADR-002](ADR-002-cmaes-stage.md) (stage 4, CMA-ES) and
+[ADR-003](ADR-003-curved-routes.md) (stages 5-7, curved routes)
+**Date:** 2026-11-09 (updated 2026-12-07 with the final result, 1.6396)
 **Deciders:** project author; reviewed by the course instructor
+
+## Update (2026-12-07): where the chosen design led
+
+This ADR chose stages 1-3, which reach **2.063**. The design was later extended, and the final result is
+**1.6396** (`results/solution_final.npy`):
+
+| Stages | Decision record | Fitness | Time |
+|---|---|---|---|
+| 1-3: decomposition + Lloyd | this ADR | 2.063 | ~2 min, 13 official evaluations |
+| 4: sep-CMA-ES on the forms, batched simulator | [ADR-002](ADR-002-cmaes-stage.md) | 2.031 | 30 min |
+| 5-6: a heading offset per scenario, forms <-> offsets cycle | [ADR-003](ADR-003-curved-routes.md) | 1.810 | 36 min |
+| 7: up to 6 legs per route + a morph threshold per scenario | [ADR-003](ADR-003-curved-routes.md) | **1.640** | 14 min |
+
+The decision still holds: every later stage starts from the stage-3 solution and keeps its structure
+(analytic steering, the simulator choosing the form). Stages 4-7 search a few hundred numbers at a time,
+with a batched simulator tested against ESA's code, never the full 19 133-variable vector. Two statements
+below turned out too pessimistic and are marked *Update* where they appear: Option D (a route cannot be
+stored in the network) and "To revisit" (detours).
 
 ## Context
 
@@ -93,7 +112,9 @@ The final vector is checked with ESA's unmodified `udp.fitness(x)`.
 **Pros:** best-in-class black-box optimiser for smooth, continuous, moderate-dimensional problems.
 **Cons:** infeasible at full dimension. At 484 dimensions (masks only) it is feasible but still black-box:
 the (1+1)-ES in our benchmark searches that same 484-dimensional space and reaches 2.538 after 100
-simulations, while Lloyd needs 13 to reach 2.0628.
+simulations, while Lloyd needs 13 to reach 2.0628. *Update:* [ADR-002](ADR-002-cmaes-stage.md) later runs
+sep-CMA-ES on these 484 values plus the morph threshold, but started from the Lloyd solution
+(2.063 → 2.031 in 30 min).
 
 ### Option C: Reinforcement learning (PPO) or back-propagation through the simulator
 
@@ -117,6 +138,12 @@ simulations, while Lloyd needs 13 to reach 2.0628.
 **Pros:** gives a useful lower bound on how much a detour could save.
 **Cons:** does not produce a valid chromosome.
 
+*Update:* [ADR-003](ADR-003-curved-routes.md) shows that one route per scenario *can* be stored after all:
+the network recognises each of the 30 scenarios by its first angle input and replays up to 6 heading legs
+planned offline (a lookup table, so it would not generalise to a new map). Those routes are found by
+searching against the simulator, which also accounts for the forms and the cooldown, not with A* on a
+cost map.
+
 ### Option E (chosen): decomposition + Lloyd's algorithm
 
 | Dimension | Assessment |
@@ -129,7 +156,8 @@ simulations, while Lloyd needs 13 to reach 2.0628.
 **Pros:** fastest by orders of magnitude; best fitness in our benchmark; deterministic for a given seed; every
 stage is explainable (closed-form controller, k-means, monotone line search).
 **Cons:** assumes straight-line driving. Terrain-aware detours, which only the CNN path could learn, are
-left unexplored (see Consequences).
+left unexplored (see Consequences). *Update:* [ADR-003](ADR-003-curved-routes.md) adds curved routes
+without the CNN.
 
 ## Trade-off analysis
 
@@ -158,7 +186,8 @@ Correctness arguments, as expected in an algorithms course:
 ## Results (official fitness, lower is better)
 
 Measured with ESA's simulator on the same 11-process pool, 100 official evaluations per black-box method
-(pool start-up excluded for every method):
+(pool start-up excluded for every method). The last row (added 2026-12-07) is the whole pipeline with the
+stages of ADR-002 and ADR-003, which search with the batched simulator:
 
 | Method | Variables searched | Official evaluations | Wall-clock | Best fitness |
 |---|---|---|---|---|
@@ -167,9 +196,12 @@ Measured with ESA's simulator on the same 11-process pool, 100 official evaluati
 | (1+1)-ES, full chromosome (from ESA's example) | 19 126 | 100 | 475 s | 5.399 |
 | (1+1)-ES, masks only (with our controller) | 484 | 100 | 419 s | 2.538 |
 | **Option E (chosen)** | structured | **13** | **72 s** | **2.063** |
+| Option E + stages 4-7 (final) | structured | 13 + batched-simulator search | 81 min | **1.640** |
 
 The chosen design reaches 28 of the 30 samples. The two misses are the two longest routes (~3 500 px),
-which run out of the 500 steps with 33% and 12% of the distance left.
+which run out of the 500 steps with 33% and 12% of the distance left. The final rover also reaches 28.
+
+The chart shows stages 4-7 as a dashed line; time is on a log scale.
 
 ![convergence](../results/convergence.png)
 
@@ -181,20 +213,28 @@ Ablation of our own stages:
 | Stage 1 only (analytic controller, flat forms of all ones) | 2.69 |
 | + stage 2, per-patch clustering (ignores the cooldown) | 2.19 |
 | + stage 2, per-window clustering (window = 10 patches) | 2.075 |
-| + stage 3, simulator-in-the-loop Lloyd (final) | **2.063** |
+| + stage 3, simulator-in-the-loop Lloyd (end of this ADR) | **2.063** |
 | Hysteresis switching ("morph only below τ") instead of "always morph" | no gain (2.11–2.12) |
+| + stage 4, sep-CMA-ES on forms + threshold ([ADR-002](ADR-002-cmaes-stage.md)) | 2.031 |
+| + stages 5-6, a heading offset per scenario ([ADR-003](ADR-003-curved-routes.md)) | 1.810 |
+| + stage 7, up to 6 legs + a morph threshold per scenario ([ADR-003](ADR-003-curved-routes.md)) = **final** | **1.640** |
 
 ## Consequences
 
-- **Easier:** reproducing the result (one command, ~2 minutes), explaining it, and testing each stage on
-  its own (`tests/`).
+- **Easier:** reproducing the result (one command, ~2 minutes for stages 1-3; the final 1.6396 also needs
+  `improve.py` and `final.py`, about 80 more minutes), explaining it, and testing each stage on its own
+  (`tests/`).
 - **Harder:** gaining more from forms alone. With straight-line driving, the remaining gap between the
-  model's window-clustering cost (1.91) and the achieved 2.06 comes from the morphing delay. The gap to 1.0
-  comes from rough terrain that no set of 4 forms covers well.
+  model's window-clustering cost (1.91) and the 2.06 of stage 3 comes from the morphing delay. The gap to
+  1.0 comes from rough terrain that no set of 4 forms covers well. Stage 6 ([ADR-003](ADR-003-curved-routes.md))
+  confirmed this: CMA-ES found no better forms even for the curved routes.
 - **To revisit:** terrain-aware steering. The CNN path is still all zeros. A natural next step is a
   low-dimensional black-box search (for example sep-CMA-ES on the conv and steering weights only),
   **started from our solution instead of from random**. That would combine this ADR's speed with Option
-  B's ability to discover detours.
+  B's ability to discover detours. *Update:* done in a different way in [ADR-003](ADR-003-curved-routes.md).
+  Instead of the CNN, stages 5-7 give each scenario a curved route (heading offsets, then legs) found by a
+  search started from our solution, as proposed here: 2.031 → 1.640. The CNN is still all zeros, so a
+  rover that reacts to terrain it has never seen remains open.
 - **Environment note:** ESA's 2023 code assumes NumPy 1.x. Under NumPy 2 it crashes in `rotate` (float32
   angle). `rovers/official.py` restores the original float64 arithmetic at import time, without editing
   ESA's file. ESA's own server may differ from these local scores in the last digits.
@@ -206,5 +246,7 @@ Ablation of our own stages:
 3. [x] Stage 2 Lloyd clustering with window assignment
 4. [x] Stage 3 simulator-in-the-loop Lloyd with line search
 5. [x] Benchmark against random search and (1+1)-ES at an equal evaluation budget
-6. [ ] Optional: submit `results/solution.npy` to the Optimise platform with ESA's submission helper
-7. [ ] Optional: terrain-aware steering, warm-started from this solution
+6. [x] Stage 4: sep-CMA-ES on the forms with a batched simulator ([ADR-002](ADR-002-cmaes-stage.md))
+7. [x] Curved routes warm-started from this solution: stages 5-7 ([ADR-003](ADR-003-curved-routes.md)), final 1.6396
+8. [ ] Submit the final `results/submission_final.json` (1.6396) to the Optimise platform
+9. [ ] Optional: terrain-aware steering through the CNN (still all zeros), which would also work on new maps
